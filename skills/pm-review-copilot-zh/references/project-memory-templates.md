@@ -20,6 +20,10 @@ PM 适配：
 - 增加 `USER_PREFERENCES.md` 记录 PM 工作风格和审查偏好。
 - 增加 `MEMORY_UPDATE_LOG.md` 记录手动记忆刷新。
 - 增加 `MEMORY_LIFECYCLE.md`，避免过时、已替代、已归档的记忆继续占用默认上下文。
+- 增加 `PENDING_UPDATES.md`，让可能变化先被捕捉，但不直接成为项目事实。
+- 增加 `SOURCE_REGISTRY.md`，用于检查在线文档和本地快照的新鲜度。
+- 增加 `evidence-sources/`，让高置信证据可以链接到文件或历史对话原文片段。
+- 增加可选的 `work-memory/`，用于日复盘、周复盘和月复盘，不污染项目事实。
 - 保留 `HUMAN_BRIEF.md` 作为 PM 的注意力界面。
 
 ## CONTEXT_MANIFEST.md
@@ -34,24 +38,30 @@ PM 适配：
 - 文档语言：中文
 
 ## 读取顺序
+默认热路径：`CONTEXT_MANIFEST.md`、`HUMAN_BRIEF.md`、`CURRENT_STATE.md`。
+
+恢复项目或跨项目工作时：
 1. `MEMORY_LIFECYCLE.md`
 2. `RECOVERY_NOTES.md`
 3. `HUMAN_BRIEF.md`
-4. `USER_PREFERENCES.md`
+4. 输出风格相关时读取 `USER_PREFERENCES.md`
 5. `CURRENT_STATE.md`
-6. `DECISION_LOG.md`
-7. `EVIDENCE_LOG.md`
-8. `HYPOTHESIS_LAB.md`
-9. `REVIEW_LOG.md`
-10. `LABEL_AUDIT.md`
-11. `MEMORY_UPDATE_LOG.md`
+6. `PENDING_UPDATES.md` 中相关的未处理事项
+7. `SOURCE_REGISTRY.md` 中相关来源行
+8. 相关的 `DECISION_LOG.md`
+9. 相关的高置信 `EVIDENCE_LOG.md`
+10. 相关的 `HYPOTHESIS_LAB.md`
+11. 相关的 `REVIEW_LOG.md`、`LABEL_AUDIT.md` 或 `MEMORY_UPDATE_LOG.md`
 
 ## 规范职责
 - 用户风格和审查偏好：`USER_PREFERENCES.md`
 - 记忆生命周期策略和归档索引：`MEMORY_LIFECYCLE.md`
 - 当前事实：`CURRENT_STATE.md`
+- 候选变化、未处理的过期上下文：`PENDING_UPDATES.md`
+- 在线来源登记和快照新鲜度：`SOURCE_REGISTRY.md`
 - 决策和理由：`DECISION_LOG.md`
 - 证据和来源检查：`EVIDENCE_LOG.md`
+- 证据原文片段：`evidence-sources/`
 - 未验证想法：`HYPOTHESIS_LAB.md`
 - 人类审查界面：`HUMAN_BRIEF.md`
 - PRD/策略审查历史：`REVIEW_LOG.md`
@@ -74,7 +84,14 @@ PM 适配：
 - 默认读取状态：`pinned`、`active`。
 - 只有相关时才读取 `background`。
 - 默认不读取 `archived`、`superseded`、`deprecated`。
+- 正常项目推理时不读取工作复盘文件，除非用户明确要求。
 - 未经用户明确同意，不删除长期记忆。
+
+## 新鲜度规则
+- 一级重要输出必须进行新鲜度检查。
+- 上次记忆更新超过 24 小时，且任务属于一级输出时，必须检查。
+- 上次记忆更新超过 72 小时，且任务属于一级输出时，应暂停最终输出，直到记忆或来源被刷新或确认。
+- 来源快照未知或已过期时，最终审查结论前必须说明。
 
 ## 忽略
 - `.git/`
@@ -193,6 +210,59 @@ PM 适配：
 | --- | --- | --- | --- |
 ```
 
+## PENDING_UPDATES.md
+
+````markdown
+# 待更新项
+
+这个文件用于记录可能需要刷新记忆的变化。它是候选池，不是项目事实。
+
+## 未处理
+### PU-YYYYMMDD-001 - 标题
+```yaml
+created_at:
+source:
+topic:
+risk_level: low | medium | high
+affects: fact | decision | metric | scope | timeline | owner | blocker | preference | evidence | hypothesis
+status: unresolved | accepted | rejected | promoted | archived
+suggested_target:
+```
+- 摘要：
+- 为什么可能重要：
+- 需要确认：
+
+## 已处理
+| ID | 处理结果 | 目标位置或原因 | 日期 |
+| --- | --- | --- | --- |
+````
+
+## SOURCE_REGISTRY.md
+
+````markdown
+# 来源登记
+
+这个文件用于记录在线来源、本地快照和新鲜度状态。在线文档是事实来源，本地 Markdown 是快照。
+
+## 来源列表
+| 来源 ID | 名称 | 类型 | 在线地址 | 本地快照 | 最近同步 | 新鲜度 | 最大时效 | 最近确认人 | 备注 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+## 来源记录模板
+```yaml
+source_id:
+name:
+source_type: online_doc | workspace_file | dataset | external_link | conversation
+online_url:
+local_snapshot:
+last_synced_at:
+freshness_status: current | unknown | stale
+max_staleness_hours: 24
+last_confirmed_by:
+notes:
+```
+````
+
 ## DECISION_LOG.md
 
 ```markdown
@@ -214,14 +284,47 @@ PM 适配：
 ```markdown
 # 证据日志
 
+只记录高置信证据。不要在这里保存低置信或中等置信证据。
+
 ## YYYY-MM-DD - 证据标题
-- 来源：
+- 来源类型：file | online_doc_snapshot | conversation | user_confirmation | dataset | external_link
+- 来源引用：
+- 来源时间：
+- 来源版本：
+- 原文摘录：
 - 方法：
 - 发现：
-- 置信度：低 | 中 | 高
+- 置信度：高
+- 校验状态：verified | needs_review | unverifiable
 - 限制：
 - 影响：
 - 相关假设：
+```
+
+## evidence-sources/conversations/README.md
+
+```markdown
+# 历史对话证据来源
+
+只保存能支撑高置信证据的相关对话轮次。除非用户要求审计级留存，否则不要保存完整对话。
+
+## YYYY-MM-DD - 对话标题
+- 项目：
+- 来源：Codex 对话 | 粘贴的对话记录 | 会议纪要 | 其他
+- 记录者：
+- 记录原因：
+- 相关证据条目：
+
+### 轮次 ID
+- 说话人：
+- 时间：
+- 主题：
+- 原文：
+>
+
+- 提取出的证据：
+- 建议写入位置：
+- 置信度：高
 ```
 
 ## HYPOTHESIS_LAB.md
@@ -247,6 +350,12 @@ PM 适配：
 
 ```markdown
 # 人类简报
+
+## 记忆新鲜度
+- 上次记忆更新：
+- 未处理待更新项：0
+- 相关来源快照风险：无 | 未知 | 已过期
+- 最终输出前建议动作：
 
 ## 注意力摘要
 - 当前目标：
@@ -326,8 +435,11 @@ PM 适配：
 - 已读取文件：
 - 已修改文件：
 - 已提升事实：
+- 已接受证据：
 - 仍保留的假设：
+- 已处理或仍未处理的待更新项：
 - 发现的冲突或过期信息：
+- 已检查的来源快照：
 - 已建议或已执行的生命周期变更：
 - 因不具备长期价值而跳过：
 - 下一次建议刷新时点：
@@ -343,5 +455,113 @@ PM 适配：
 - 当前确定为真：
 - 当前阻塞：
 - 下一步动作：
-- 下次优先读取文件：
+- 下次优先读取文件：`CONTEXT_MANIFEST.md`、`HUMAN_BRIEF.md`、`CURRENT_STATE.md`
+```
+
+## work-memory/WORK_MANIFEST.md
+
+```markdown
+# 工作复盘清单
+
+`work-memory/` 用于个人工作复盘，不是项目事实。正常项目推理时不要读取这个目录；只有用户要求日复盘、周复盘或月复盘时才读取。
+
+## 报告文件
+- 日志：`DAILY_LOG.md`
+- 周复盘：`WEEKLY_REVIEW.md`
+- 月复盘：`MONTHLY_REVIEW.md`
+- 影响记录：`IMPACT_LEDGER.md`
+- 决策亮点：`DECISION_HIGHLIGHTS.md`
+- 经验日志：`LEARNING_LOG.md`
+- 反馈日志：`FEEDBACK_LOG.md`
+- 复盘候选池：`REVIEW_BACKLOG.md`
+```
+
+## work-memory/DAILY_LOG.md
+
+```markdown
+# 每日记录
+
+## YYYY-MM-DD
+- 主要推进：
+- 关键决策或取舍：
+- 阻塞：
+- 明天最重要的 1-3 件事：
+- 需要更新的项目记忆：
+- 备注：
+```
+
+## work-memory/WEEKLY_REVIEW.md
+
+```markdown
+# 每周复盘
+
+## YYYY-WW
+- 主要成果：
+- 项目进展：
+- 关键决策：
+- 协作和干系人工作：
+- 风险或债务：
+- 下周重点：
+- 可复用经验：
+```
+
+## work-memory/MONTHLY_REVIEW.md
+
+```markdown
+# 月度复盘
+
+## YYYY-MM
+- 核心成果：
+- 对业务/用户/团队的影响：
+- 证据和指标：
+- 关键决策及个人贡献：
+- 经验：
+- 失误或改进点：
+- 下月策略：
+- 可用于汇报的要点：
+```
+
+## work-memory/IMPACT_LEDGER.md
+
+```markdown
+# 影响记录
+
+| 日期 | 影响 | 证据 | 相关项目 | 备注 |
+| --- | --- | --- | --- | --- |
+```
+
+## work-memory/DECISION_HIGHLIGHTS.md
+
+```markdown
+# 决策亮点
+
+| 日期 | 决策 | 个人贡献 | 证据 | 结果 |
+| --- | --- | --- | --- | --- |
+```
+
+## work-memory/LEARNING_LOG.md
+
+```markdown
+# 经验日志
+
+| 日期 | 经验 | 触发来源 | 如何复用 |
+| --- | --- | --- | --- |
+```
+
+## work-memory/FEEDBACK_LOG.md
+
+```markdown
+# 反馈日志
+
+| 日期 | 反馈 | 来源 | 后续动作 |
+| --- | --- | --- | --- |
+```
+
+## work-memory/REVIEW_BACKLOG.md
+
+```markdown
+# 复盘候选池
+
+| 日期 | 候选事项 | 建议进入哪类复盘 | 原因 |
+| --- | --- | --- | --- |
 ```

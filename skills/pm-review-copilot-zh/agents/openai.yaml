@@ -1,4 +1,4 @@
 interface:
   display_name: "PM Review Copilot 中文版"
-  short_description: "中文 PRD 审查、人工检查点和记忆更新"
-  default_prompt: "使用 $pm-review-copilot-zh 审查这份 PRD 的幻觉、冲突和人工检查热点，并在长期上下文变化时手动更新项目记忆。"
+  short_description: "中文 PM 审查、新鲜度检查和工作复盘"
+  default_prompt: "使用 $pm-review-copilot-zh 检查项目记忆新鲜度，审查这份 PRD 的高风险说法和冲突，并只在出现高置信长期上下文变化时更新项目记忆。"

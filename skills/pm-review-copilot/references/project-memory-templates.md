@@ -20,6 +20,10 @@ PM adaptation:
 - Add `USER_PREFERENCES.md` for PM working style and review preferences.
 - Add `MEMORY_UPDATE_LOG.md` for manual memory refresh traceability.
 - Add `MEMORY_LIFECYCLE.md` so stale, superseded, and archived memories do not consume default context.
+- Add `PENDING_UPDATES.md` so possible changes can be captured without becoming project truth.
+- Add `SOURCE_REGISTRY.md` so online documents and local snapshots can be checked for freshness.
+- Add `evidence-sources/` so high-confidence evidence can link to file or conversation excerpts.
+- Add optional `work-memory/` for daily, weekly, and monthly personal work reviews without polluting project truth.
 - Keep `HUMAN_BRIEF.md` as the PM-facing attention surface.
 
 ## CONTEXT_MANIFEST.md
@@ -34,24 +38,30 @@ PM adaptation:
 - Documentation language:
 
 ## Read Order
+Default hot path: `CONTEXT_MANIFEST.md`, `HUMAN_BRIEF.md`, `CURRENT_STATE.md`.
+
+For resume or cross-project work:
 1. `MEMORY_LIFECYCLE.md`
 2. `RECOVERY_NOTES.md`
 3. `HUMAN_BRIEF.md`
-4. `USER_PREFERENCES.md`
+4. `USER_PREFERENCES.md` when style matters
 5. `CURRENT_STATE.md`
-6. `DECISION_LOG.md`
-7. `EVIDENCE_LOG.md`
-8. `HYPOTHESIS_LAB.md`
-9. `REVIEW_LOG.md`
-10. `LABEL_AUDIT.md`
-11. `MEMORY_UPDATE_LOG.md`
+6. relevant unresolved items in `PENDING_UPDATES.md`
+7. relevant rows in `SOURCE_REGISTRY.md`
+8. relevant `DECISION_LOG.md`
+9. relevant high-confidence `EVIDENCE_LOG.md`
+10. relevant `HYPOTHESIS_LAB.md`
+11. relevant `REVIEW_LOG.md`, `LABEL_AUDIT.md`, or `MEMORY_UPDATE_LOG.md`
 
 ## Canonical Responsibilities
 - User style and review preferences: `USER_PREFERENCES.md`
 - Memory lifecycle policy and archive index: `MEMORY_LIFECYCLE.md`
 - Current truth: `CURRENT_STATE.md`
+- Candidate changes, unresolved stale-context items: `PENDING_UPDATES.md`
+- Online source registry and snapshot freshness: `SOURCE_REGISTRY.md`
 - Decisions and rationale: `DECISION_LOG.md`
 - Evidence and source checks: `EVIDENCE_LOG.md`
+- Evidence source excerpts: `evidence-sources/`
 - Unverified ideas: `HYPOTHESIS_LAB.md`
 - Human review surface: `HUMAN_BRIEF.md`
 - PRD/strategy review history: `REVIEW_LOG.md`
@@ -74,7 +84,14 @@ Report conflicts before merging them.
 - Default read statuses: `pinned`, `active`.
 - Read `background` only when relevant.
 - Do not read `archived`, `superseded`, or `deprecated` by default.
+- Do not read work-review files during project reasoning unless explicitly asked.
 - Do not delete durable memory without explicit user approval.
+
+## Freshness Policy
+- Tier 1 important outputs require a freshness check.
+- More than 24 hours since the last memory update triggers a check for Tier 1 work.
+- More than 72 hours plus Tier 1 work should pause final output until memory or sources are refreshed or confirmed.
+- Unknown or stale source snapshots must be disclosed before final review conclusions.
 
 ## Ignore
 - `.git/`
@@ -193,6 +210,59 @@ Answer only what matters now.
 | --- | --- | --- | --- |
 ```
 
+## PENDING_UPDATES.md
+
+````markdown
+# Pending Updates
+
+Use this file for possible changes that may need a memory refresh. This is a candidate pool, not project truth.
+
+## Unresolved
+### PU-YYYYMMDD-001 - Title
+```yaml
+created_at:
+source:
+topic:
+risk_level: low | medium | high
+affects: fact | decision | metric | scope | timeline | owner | blocker | preference | evidence | hypothesis
+status: unresolved | accepted | rejected | promoted | archived
+suggested_target:
+```
+- Summary:
+- Why it may matter:
+- Needed confirmation:
+
+## Resolved
+| ID | Resolution | Target or reason | Date |
+| --- | --- | --- | --- |
+````
+
+## SOURCE_REGISTRY.md
+
+````markdown
+# Source Registry
+
+Use this file to track online sources, local snapshots, and freshness status. Treat online documents as source of truth and local Markdown files as snapshots.
+
+## Sources
+| Source ID | Name | Type | Online URL | Local snapshot | Last synced | Freshness | Max age | Last confirmed by | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+## Source Record Template
+```yaml
+source_id:
+name:
+source_type: online_doc | workspace_file | dataset | external_link | conversation
+online_url:
+local_snapshot:
+last_synced_at:
+freshness_status: current | unknown | stale
+max_staleness_hours: 24
+last_confirmed_by:
+notes:
+```
+````
+
 ## DECISION_LOG.md
 
 ```markdown
@@ -214,14 +284,47 @@ Answer only what matters now.
 ```markdown
 # Evidence Log
 
+Record high-confidence evidence only. Do not store low- or medium-confidence evidence here.
+
 ## YYYY-MM-DD - Evidence title
-- Source:
+- Source type: file | online_doc_snapshot | conversation | user_confirmation | dataset | external_link
+- Source ref:
+- Source timestamp:
+- Source version:
+- Quoted excerpt:
 - Method:
 - Finding:
-- Confidence: low | medium | high
+- Confidence: high
+- Verification status: verified | needs_review | unverifiable
 - Limitations:
 - Affects:
 - Related hypotheses:
+```
+
+## evidence-sources/conversations/README.md
+
+```markdown
+# Conversation Evidence Sources
+
+Store only conversation turns that support high-confidence evidence. Do not save full transcripts unless the user asks for audit-grade preservation.
+
+## YYYY-MM-DD - Conversation title
+- Project:
+- Source: Codex thread | pasted transcript | meeting notes | other
+- Captured by:
+- Capture reason:
+- Related evidence entries:
+
+### turn-id
+- Speaker:
+- Time:
+- Topic:
+- Verbatim:
+>
+
+- Extracted evidence:
+- Suggested target:
+- Confidence: high
 ```
 
 ## HYPOTHESIS_LAB.md
@@ -247,6 +350,12 @@ Answer only what matters now.
 
 ```markdown
 # Human Brief
+
+## Memory Freshness
+- Last memory update:
+- Pending updates: 0
+- Relevant source snapshot risk: none | unknown | stale
+- Recommended action before final output:
 
 ## Attention Summary
 - Current goal:
@@ -326,8 +435,11 @@ Use this log only for manual, user-triggered memory refreshes.
 - Files read:
 - Files changed:
 - Facts promoted:
+- Evidence accepted:
 - Hypotheses kept open:
+- Pending updates resolved or left open:
 - Conflicts or stale items found:
+- Source snapshots checked:
 - Lifecycle changes proposed or applied:
 - Skipped as not durable:
 - Next recommended refresh point:
@@ -343,5 +455,113 @@ Use this log only for manual, user-triggered memory refreshes.
 - What is true now:
 - What is blocked:
 - Next action:
-- Files to read first:
+- Files to read first: `CONTEXT_MANIFEST.md`, `HUMAN_BRIEF.md`, `CURRENT_STATE.md`
+```
+
+## work-memory/WORK_MANIFEST.md
+
+```markdown
+# Work Review Manifest
+
+Use `work-memory/` for personal work review, not project truth. Do not read this folder during project reasoning unless the user asks for a daily, weekly, or monthly work review.
+
+## Report Files
+- Daily log: `DAILY_LOG.md`
+- Weekly review: `WEEKLY_REVIEW.md`
+- Monthly review: `MONTHLY_REVIEW.md`
+- Impact ledger: `IMPACT_LEDGER.md`
+- Decision highlights: `DECISION_HIGHLIGHTS.md`
+- Learning log: `LEARNING_LOG.md`
+- Feedback log: `FEEDBACK_LOG.md`
+- Review backlog: `REVIEW_BACKLOG.md`
+```
+
+## work-memory/DAILY_LOG.md
+
+```markdown
+# Daily Log
+
+## YYYY-MM-DD
+- Main progress:
+- Key decisions or tradeoffs:
+- Blockers:
+- Tomorrow's top 1-3 priorities:
+- Project memory updates needed:
+- Notes:
+```
+
+## work-memory/WEEKLY_REVIEW.md
+
+```markdown
+# Weekly Review
+
+## YYYY-WW
+- Main accomplishments:
+- Project progress:
+- Key decisions:
+- Collaboration and stakeholder work:
+- Risks or debt:
+- Next-week priorities:
+- Reusable lessons:
+```
+
+## work-memory/MONTHLY_REVIEW.md
+
+```markdown
+# Monthly Review
+
+## YYYY-MM
+- Core outcomes:
+- Business/user/team impact:
+- Evidence and metrics:
+- Key decisions and personal contribution:
+- Lessons:
+- Misses or improvements:
+- Next-month strategy:
+- Review-ready bullets:
+```
+
+## work-memory/IMPACT_LEDGER.md
+
+```markdown
+# Impact Ledger
+
+| Date | Impact | Evidence | Related project | Notes |
+| --- | --- | --- | --- | --- |
+```
+
+## work-memory/DECISION_HIGHLIGHTS.md
+
+```markdown
+# Decision Highlights
+
+| Date | Decision | User contribution | Evidence | Outcome |
+| --- | --- | --- | --- | --- |
+```
+
+## work-memory/LEARNING_LOG.md
+
+```markdown
+# Learning Log
+
+| Date | Learning | Trigger | How to reuse |
+| --- | --- | --- | --- |
+```
+
+## work-memory/FEEDBACK_LOG.md
+
+```markdown
+# Feedback Log
+
+| Date | Feedback | Source | Follow-up |
+| --- | --- | --- | --- |
+```
+
+## work-memory/REVIEW_BACKLOG.md
+
+```markdown
+# Review Backlog
+
+| Date | Candidate item | Suggested report | Reason |
+| --- | --- | --- | --- |
 ```

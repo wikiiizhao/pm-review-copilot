@@ -18,24 +18,30 @@ TEMPLATES: dict[str, str] = {
 - 文档语言：中文
 
 ## 读取顺序
+默认热路径：`CONTEXT_MANIFEST.md`、`HUMAN_BRIEF.md`、`CURRENT_STATE.md`。
+
+恢复项目或跨项目工作时：
 1. `MEMORY_LIFECYCLE.md`
 2. `RECOVERY_NOTES.md`
 3. `HUMAN_BRIEF.md`
-4. `USER_PREFERENCES.md`
+4. 输出风格相关时读取 `USER_PREFERENCES.md`
 5. `CURRENT_STATE.md`
-6. `DECISION_LOG.md`
-7. `EVIDENCE_LOG.md`
-8. `HYPOTHESIS_LAB.md`
-9. `REVIEW_LOG.md`
-10. `LABEL_AUDIT.md`
-11. `MEMORY_UPDATE_LOG.md`
+6. `PENDING_UPDATES.md` 中相关的未处理事项
+7. `SOURCE_REGISTRY.md` 中相关来源行
+8. 相关的 `DECISION_LOG.md`
+9. 相关的高置信 `EVIDENCE_LOG.md`
+10. 相关的 `HYPOTHESIS_LAB.md`
+11. 相关的 `REVIEW_LOG.md`、`LABEL_AUDIT.md` 或 `MEMORY_UPDATE_LOG.md`
 
 ## 规范职责
 - 用户风格和审查偏好：`USER_PREFERENCES.md`
 - 记忆生命周期策略和归档索引：`MEMORY_LIFECYCLE.md`
 - 当前事实：`CURRENT_STATE.md`
+- 候选变化、未处理的过期上下文：`PENDING_UPDATES.md`
+- 在线来源登记和快照新鲜度：`SOURCE_REGISTRY.md`
 - 决策和理由：`DECISION_LOG.md`
 - 证据和来源检查：`EVIDENCE_LOG.md`
+- 证据原文片段：`evidence-sources/`
 - 未验证想法：`HYPOTHESIS_LAB.md`
 - 人类审查界面：`HUMAN_BRIEF.md`
 - PRD/策略审查历史：`REVIEW_LOG.md`
@@ -58,7 +64,14 @@ TEMPLATES: dict[str, str] = {
 - 默认读取状态：`pinned`、`active`。
 - 只有相关时才读取 `background`。
 - 默认不读取 `archived`、`superseded`、`deprecated`。
+- 正常项目推理时不读取工作复盘文件，除非用户明确要求。
 - 未经用户明确同意，不删除长期记忆。
+
+## 新鲜度规则
+- 一级重要输出必须进行新鲜度检查。
+- 上次记忆更新超过 24 小时，且任务属于一级输出时，必须检查。
+- 上次记忆更新超过 72 小时，且任务属于一级输出时，应暂停最终输出，直到记忆或来源被刷新或确认。
+- 来源快照未知或已过期时，最终审查结论前必须说明。
 
 ## 忽略
 - `.git/`
@@ -164,6 +177,51 @@ TEMPLATES: dict[str, str] = {
 | 项目 | 替代项 | 原因 | 日期 |
 | --- | --- | --- | --- |
 """,
+    "PENDING_UPDATES.md": """# 待更新项
+
+这个文件用于记录可能需要刷新记忆的变化。它是候选池，不是项目事实。
+
+## 未处理
+### PU-YYYYMMDD-001 - 标题
+```yaml
+created_at:
+source:
+topic:
+risk_level: low | medium | high
+affects: fact | decision | metric | scope | timeline | owner | blocker | preference | evidence | hypothesis
+status: unresolved | accepted | rejected | promoted | archived
+suggested_target:
+```
+- 摘要：
+- 为什么可能重要：
+- 需要确认：
+
+## 已处理
+| ID | 处理结果 | 目标位置或原因 | 日期 |
+| --- | --- | --- | --- |
+""",
+    "SOURCE_REGISTRY.md": """# 来源登记
+
+这个文件用于记录在线来源、本地快照和新鲜度状态。在线文档是事实来源，本地 Markdown 是快照。
+
+## 来源列表
+| 来源 ID | 名称 | 类型 | 在线地址 | 本地快照 | 最近同步 | 新鲜度 | 最大时效 | 最近确认人 | 备注 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+## 来源记录模板
+```yaml
+source_id:
+name:
+source_type: online_doc | workspace_file | dataset | external_link | conversation
+online_url:
+local_snapshot:
+last_synced_at:
+freshness_status: current | unknown | stale
+max_staleness_hours: 24
+last_confirmed_by:
+notes:
+```
+""",
     "DECISION_LOG.md": """# 决策日志
 
 ## YYYY-MM-DD - 决策标题
@@ -178,14 +236,43 @@ TEMPLATES: dict[str, str] = {
 """,
     "EVIDENCE_LOG.md": """# 证据日志
 
+只记录高置信证据。不要在这里保存低置信或中等置信证据。
+
 ## YYYY-MM-DD - 证据标题
-- 来源：
+- 来源类型：file | online_doc_snapshot | conversation | user_confirmation | dataset | external_link
+- 来源引用：
+- 来源时间：
+- 来源版本：
+- 原文摘录：
 - 方法：
 - 发现：
-- 置信度：低 | 中 | 高
+- 置信度：高
+- 校验状态：verified | needs_review | unverifiable
 - 限制：
 - 影响：
 - 相关假设：
+""",
+    "evidence-sources/conversations/README.md": """# 历史对话证据来源
+
+只保存能支撑高置信证据的相关对话轮次。除非用户要求审计级留存，否则不要保存完整对话。
+
+## YYYY-MM-DD - 对话标题
+- 项目：
+- 来源：Codex 对话 | 粘贴的对话记录 | 会议纪要 | 其他
+- 记录者：
+- 记录原因：
+- 相关证据条目：
+
+### 轮次 ID
+- 说话人：
+- 时间：
+- 主题：
+- 原文：
+>
+
+- 提取出的证据：
+- 建议写入位置：
+- 置信度：高
 """,
     "HYPOTHESIS_LAB.md": """# 假设实验室
 
@@ -203,6 +290,12 @@ TEMPLATES: dict[str, str] = {
 - 复盘条件：
 """,
     "HUMAN_BRIEF.md": """# 人类简报
+
+## 记忆新鲜度
+- 上次记忆更新：
+- 未处理待更新项：0
+- 相关来源快照风险：无 | 未知 | 已过期
+- 最终输出前建议动作：
 
 ## 注意力摘要
 - 当前目标：
@@ -270,8 +363,11 @@ TEMPLATES: dict[str, str] = {
 - 已读取文件：
 - 已修改文件：
 - 已提升事实：
+- 已接受证据：
 - 仍保留的假设：
+- 已处理或仍未处理的待更新项：
 - 发现的冲突或过期信息：
+- 已检查的来源快照：
 - 已建议或已执行的生命周期变更：
 - 因不具备长期价值而跳过：
 - 下一次建议刷新时点：
@@ -283,7 +379,7 @@ TEMPLATES: dict[str, str] = {
 - 当前确定为真：
 - 当前阻塞：
 - 下一步动作：
-- 下次优先读取文件：`CONTEXT_MANIFEST.md`、`MEMORY_LIFECYCLE.md`、`HUMAN_BRIEF.md`、`USER_PREFERENCES.md`、`CURRENT_STATE.md`
+- 下次优先读取文件：`CONTEXT_MANIFEST.md`、`HUMAN_BRIEF.md`、`CURRENT_STATE.md`
 """,
     ".contextignore": """.git/
 node_modules/
@@ -298,10 +394,92 @@ exports/
 }
 
 
+WORK_TEMPLATES: dict[str, str] = {
+    "WORK_MANIFEST.md": """# 工作复盘清单
+
+`work-memory/` 用于个人工作复盘，不是项目事实。正常项目推理时不要读取这个目录；只有用户要求日复盘、周复盘或月复盘时才读取。
+
+## 报告文件
+- 日志：`DAILY_LOG.md`
+- 周复盘：`WEEKLY_REVIEW.md`
+- 月复盘：`MONTHLY_REVIEW.md`
+- 影响记录：`IMPACT_LEDGER.md`
+- 决策亮点：`DECISION_HIGHLIGHTS.md`
+- 经验日志：`LEARNING_LOG.md`
+- 反馈日志：`FEEDBACK_LOG.md`
+- 复盘候选池：`REVIEW_BACKLOG.md`
+""",
+    "DAILY_LOG.md": """# 每日记录
+
+## YYYY-MM-DD
+- 主要推进：
+- 关键决策或取舍：
+- 阻塞：
+- 明天最重要的 1-3 件事：
+- 需要更新的项目记忆：
+- 备注：
+""",
+    "WEEKLY_REVIEW.md": """# 每周复盘
+
+## YYYY-WW
+- 主要成果：
+- 项目进展：
+- 关键决策：
+- 协作和干系人工作：
+- 风险或债务：
+- 下周重点：
+- 可复用经验：
+""",
+    "MONTHLY_REVIEW.md": """# 月度复盘
+
+## YYYY-MM
+- 核心成果：
+- 对业务/用户/团队的影响：
+- 证据和指标：
+- 关键决策及个人贡献：
+- 经验：
+- 失误或改进点：
+- 下月策略：
+- 可用于汇报的要点：
+""",
+    "IMPACT_LEDGER.md": """# 影响记录
+
+| 日期 | 影响 | 证据 | 相关项目 | 备注 |
+| --- | --- | --- | --- | --- |
+""",
+    "DECISION_HIGHLIGHTS.md": """# 决策亮点
+
+| 日期 | 决策 | 个人贡献 | 证据 | 结果 |
+| --- | --- | --- | --- | --- |
+""",
+    "LEARNING_LOG.md": """# 经验日志
+
+| 日期 | 经验 | 触发来源 | 如何复用 |
+| --- | --- | --- | --- |
+""",
+    "FEEDBACK_LOG.md": """# 反馈日志
+
+| 日期 | 反馈 | 来源 | 后续动作 |
+| --- | --- | --- | --- |
+""",
+    "REVIEW_BACKLOG.md": """# 复盘候选池
+
+| 日期 | 候选事项 | 建议进入哪类复盘 | 原因 |
+| --- | --- | --- | --- |
+""",
+}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="创建中文 PM 审查 project-memory 文件。")
     parser.add_argument("--path", default=".", help="项目或工作区路径。")
     parser.add_argument("--memory-root", default="project-memory", help="记忆文件夹名称。")
+    parser.add_argument("--work-root", default="work-memory", help="工作复盘文件夹名称。")
+    parser.add_argument(
+        "--skip-work-memory",
+        action="store_true",
+        help="不创建独立的工作复盘记忆文件夹。",
+    )
     parser.add_argument("--project-name", default="未命名 PM 项目")
     parser.add_argument("--force", action="store_true", help="覆盖已有文件。")
     args = parser.parse_args()
@@ -309,6 +487,7 @@ def main() -> int:
     root = Path(args.path).expanduser().resolve()
     memory = root / args.memory_root
     memory.mkdir(parents=True, exist_ok=True)
+    work_memory = root / args.work_root
 
     created: list[str] = []
     skipped: list[str] = []
@@ -319,6 +498,7 @@ def main() -> int:
         if target.exists() and not args.force:
             skipped.append(filename)
             continue
+        target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(
             template.format(
                 project_name=args.project_name,
@@ -329,6 +509,19 @@ def main() -> int:
         )
         created.append(filename)
 
+    work_created: list[str] = []
+    work_skipped: list[str] = []
+    if not args.skip_work_memory:
+        work_memory.mkdir(parents=True, exist_ok=True)
+        for filename, template in WORK_TEMPLATES.items():
+            target = work_memory / filename
+            if target.exists() and not args.force:
+                work_skipped.append(filename)
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(template, encoding="utf-8")
+            work_created.append(filename)
+
     print(f"记忆目录：{memory}")
     print(f"已创建：{len(created)}")
     for item in created:
@@ -337,6 +530,15 @@ def main() -> int:
         print(f"已跳过的现有文件：{len(skipped)}")
         for item in skipped:
             print(f"  = {item}")
+    if not args.skip_work_memory:
+        print(f"工作复盘目录：{work_memory}")
+        print(f"已创建工作复盘文件：{len(work_created)}")
+        for item in work_created:
+            print(f"  + {item}")
+        if work_skipped:
+            print(f"已跳过的现有工作复盘文件：{len(work_skipped)}")
+            for item in work_skipped:
+                print(f"  = {item}")
     return 0
 
 

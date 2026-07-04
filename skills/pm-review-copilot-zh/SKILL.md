@@ -1,6 +1,6 @@
 ---
 name: pm-review-copilot-zh
-description: 面向产品经理的项目记忆、记忆生命周期管理、手动更新和审查关卡工作流，适用于 Agent 辅助生成的 PRD、策略文档、数据洞察、长方案和标注任务。Use when the user explicitly asks in Chinese or requests Chinese output to initialize, update, compact, archive, or resume durable project memory, review long Agent outputs for hallucinations or unsupported claims, compare revised PRD/strategy drafts, identify human-review hotspots, or audit labeling consistency. 所有面向用户的总结、审查结论、模板和脚本报告都应使用中文输出。
+description: 面向产品经理的项目记忆、新鲜度检查、来源快照管理、记忆生命周期管理、手动更新、工作复盘和审查关卡工作流，适用于 Agent 辅助生成的 PRD、策略文档、数据洞察、长方案和标注任务。Use when the user explicitly asks in Chinese or requests Chinese output to initialize, update, compact, archive, or resume durable project memory, check whether project memory or document snapshots are stale before important PM outputs, review long Agent outputs for hallucinations or unsupported claims, compare revised PRD/strategy drafts, identify human-review hotspots, audit evidence provenance, generate daily/weekly/monthly work reviews, or audit labeling consistency. 所有面向用户的总结、审查结论、模板和脚本报告都应使用中文输出。
 ---
 
 # PM Review Copilot 中文版
@@ -9,7 +9,7 @@ description: 面向产品经理的项目记忆、记忆生命周期管理、手�
 
 这个 skill 结合项目记忆方法和产品经理常见审查场景：PRD、策略文档、数据洞察、长计划、标注任务和多轮版本对比。
 
-这个 skill 不会自动触发。它不会监听文件、定时运行，也不会在每次 Agent 回复后自行审查。只有在用户明确要求初始化记忆、更新记忆、整理记忆、归档记忆、从记忆恢复项目、审查文档或审查标注时才使用。
+这个 skill 不会自动触发。它不会监听文件、定时运行，也不会在每次 Agent 回复后自行审查。新鲜度检查是已调用工作流里的护栏，不是后台同步。只有在用户明确要求初始化记忆、更新记忆、整理记忆、归档记忆、从记忆恢复项目、检查记忆是否过期、审查文档、审查标注或生成工作复盘时才使用。
 
 ## 核心规则
 
@@ -22,6 +22,10 @@ description: 面向产品经理的项目记忆、记忆生命周期管理、手�
 - 不要要求人重新通读整篇产物；用结构化风险报告聚焦需要人工判断的部分。
 - 审查结果必须先给出一眼可见的视觉摘要，再给细表。
 - 输出风格要尊重 `USER_PREFERENCES.md` 中记录的使用者偏好。
+- 默认少读，先判断该读什么，再按需展开细节。
+- 让 Agent 发现上下文可能过期，但不要让 Agent 静默替换项目事实。
+- 可能变化先进入待更新池；只有已确认、高置信、可追溯的信息才能提升为当前事实。
+- `EVIDENCE_LOG.md` 只记录高置信证据。低置信内容应保留在 `PENDING_UPDATES.md` 或 `HYPOTHESIS_LAB.md`。
 - 所有面向用户的输出使用中文。
 
 ## 记忆目录
@@ -34,20 +38,45 @@ description: 面向产品经理的项目记忆、记忆生命周期管理、手�
 - `MEMORY_LIFECYCLE.md`：记忆状态定义、默认读取策略、归档/替代索引、生命周期整理记录。
 - `USER_PREFERENCES.md`：产品经理的工作风格、输出偏好、审查容忍度、决策风格。
 - `CURRENT_STATE.md`：已确认的当前事实、指标、约束、有效决策。
+- `PENDING_UPDATES.md`：候选变化、上下文过期提醒、尚未处理的更新项。它不是事实来源。
+- `SOURCE_REGISTRY.md`：在线文档和来源登记、本地快照路径、新鲜度状态、同步记录。
 - `DECISION_LOG.md`：决策、被否方案、理由、风险、复盘条件。
 - `HYPOTHESIS_LAB.md`：未经验证的想法、假设、可能解释、未解问题。
-- `EVIDENCE_LOG.md`：数据检查、研究发现、来源链接、方法和限制。
+- `EVIDENCE_LOG.md`：高置信的数据检查、研究发现、来源链接、方法和限制。
+- `evidence-sources/`：支撑高置信证据的原始片段，尤其是来自历史对话的证据片段。
 - `HUMAN_BRIEF.md`：给 PM 的短摘要；当前目标、阻塞、风险、下一步人工决策。
 - `REVIEW_LOG.md`：PRD/策略审查报告和 claim audit。
 - `LABEL_AUDIT.md`：标注一致性审查和标签定义问题。
 - `MEMORY_UPDATE_LOG.md`：手动记忆刷新记录、处理来源、变更文件、生命周期变更、跳过项。
 - `RECOVERY_NOTES.md`：按时间倒序的会话交接记录。
 
+可选的独立工作复盘记忆：
+
+- `work-memory/WORK_MANIFEST.md`：工作复盘读取策略和报告索引。
+- `work-memory/DAILY_LOG.md`：每日工作记录和次日重点。
+- `work-memory/WEEKLY_REVIEW.md`：每周成果、决策、风险和下周重点。
+- `work-memory/MONTHLY_REVIEW.md`：月度影响总结和可用于汇报的要点。
+- `work-memory/IMPACT_LEDGER.md`：用于月报、绩效或晋升材料的影响证据。
+- `work-memory/DECISION_HIGHLIGHTS.md`：重要决策和使用者的贡献。
+- `work-memory/LEARNING_LOG.md`：可复用经验和个人工作方法沉淀。
+- `work-memory/FEEDBACK_LOG.md`：收到的反馈和后续动作。
+- `work-memory/REVIEW_BACKLOG.md`：后续日复盘、周复盘或月复盘候选事项。
+
 使用 `scripts/init_pm_memory.py` 创建这套目录。
 
 ## 读取顺序
 
 只读取任务需要的文件，不要把记忆目录变成机械清单。
+
+默认少读，先判断该读什么，再按需展开细节。
+
+默认热路径文件：
+
+1. `CONTEXT_MANIFEST.md`
+2. `HUMAN_BRIEF.md`
+3. `CURRENT_STATE.md`
+4. 只有输出风格或工作偏好相关时，读取 `USER_PREFERENCES.md`
+5. 只有重要输出或新鲜度检查前，读取 `PENDING_UPDATES.md` 中未处理事项摘要
 
 恢复项目或跨项目工作时，按这个顺序读取：
 
@@ -57,16 +86,20 @@ description: 面向产品经理的项目记忆、记忆生命周期管理、手�
 4. `HUMAN_BRIEF.md`
 5. `USER_PREFERENCES.md`
 6. `CURRENT_STATE.md`
-7. `DECISION_LOG.md` 中最新且相关的 `pinned` 或 `active` 条目
-8. `EVIDENCE_LOG.md` 中最新且相关的 `pinned` 或 `active` 条目
-9. `HYPOTHESIS_LAB.md` 中相关且 `active` 的假设
-10. 最新且相关的 `REVIEW_LOG.md`、`LABEL_AUDIT.md` 或 `MEMORY_UPDATE_LOG.md`
+7. `PENDING_UPDATES.md` 中相关的未处理事项
+8. 涉及在线文档或来源快照时，读取 `SOURCE_REGISTRY.md` 中相关来源行
+9. `DECISION_LOG.md` 中最新且相关的 `pinned` 或 `active` 条目
+10. `EVIDENCE_LOG.md` 中最新且相关的 `pinned` 或 `active` 条目
+11. `HYPOTHESIS_LAB.md` 中相关且 `active` 的假设
+12. 最新且相关的 `REVIEW_LOG.md`、`LABEL_AUDIT.md` 或 `MEMORY_UPDATE_LOG.md`
 
 默认读取策略：
 
 - 默认读取与任务相关的 `pinned` 和 `active` 记忆。
 - 只有在语义相关或用户要求追溯历史时，才读取 `background` 记忆。
 - 默认不读取 `archived`、`superseded`、`deprecated` 条目；只有在审计、争议处理、历史复盘或用户明确要求时才查阅。
+- 默认不完整读取 `DECISION_LOG.md`、`EVIDENCE_LOG.md`、`REVIEW_LOG.md`、`MEMORY_LIFECYCLE.md` 或工作复盘日志。
+- 正常项目推理时不读取 `work-memory/`；只有用户要求日复盘、周复盘或月复盘时才读取。
 - 如果旧文件还没有生命周期 metadata，先把当前事实区视为 `active`，旧日志视为 `background`，等下一次生命周期整理时再补状态。
 
 如果两个项目记忆都相关，先读两个 manifest 和 brief，再比较当前事实、决策、指标和开放问题。
@@ -80,8 +113,11 @@ description: 面向产品经理的项目记忆、记忆生命周期管理、手�
 | 信息类型 | 规范目标 |
 | --- | --- |
 | 已确认的当前事实、指标定义、约束、有效规则 | `CURRENT_STATE.md` |
+| 候选变化、未处理的过期上下文、可能更新项 | `PENDING_UPDATES.md` |
+| 在线文档、本地快照、来源新鲜度状态 | `SOURCE_REGISTRY.md` |
 | 产品或策略决策及理由 | `DECISION_LOG.md` |
-| 数据检查、实验、用户研究、带来源发现 | `EVIDENCE_LOG.md` |
+| 高置信的数据检查、实验、用户研究、带来源发现 | `EVIDENCE_LOG.md` |
+| 支撑证据的历史对话原文片段或来源摘录 | `evidence-sources/` |
 | 未验证假设、开放解释、风险推断 | `HYPOTHESIS_LAB.md` |
 | 给人的摘要、阻塞、下一步决策 | `HUMAN_BRIEF.md` |
 | PRD/策略审查结果、claim audit、幻觉风险 | `REVIEW_LOG.md` |
@@ -90,6 +126,7 @@ description: 面向产品经理的项目记忆、记忆生命周期管理、手�
 | 生命周期状态变更、归档索引、替代关系索引、默认读取排除项 | `MEMORY_LIFECYCLE.md` |
 | 手动记忆刷新摘要、处理来源列表、跳过项 | `MEMORY_UPDATE_LOG.md` |
 | 会话结束交接 | `RECOVERY_NOTES.md` |
+| 每日、每周或每月个人工作复盘 | `work-memory/` |
 
 不要把同一个完整条目重复写进多个文件。需要导航时，用链接或短摘要。
 
@@ -103,6 +140,97 @@ description: 面向产品经理的项目记忆、记忆生命周期管理、手�
 - 该 claim 引用了任务中提供的外部或内部来源。
 
 提升时，标记原假设为已提升，并链接新的规范位置。
+
+`EVIDENCE_LOG.md` 只记录高置信证据。不要把低置信或中等置信内容写成证据；这类内容应放入 `PENDING_UPDATES.md` 或 `HYPOTHESIS_LAB.md`。Agent 过去的总结只能作为线索，不能直接作为证据；除非它包含可核验的来源摘录，或用户重新确认。
+
+来自历史对话的证据，只有在包含说话人、时间或轮次标记、来源引用和短原文摘录时，才能提升。如果没有可校验的对话记录或原文片段，只能在 `PENDING_UPDATES.md` 标记为 `needs_review`，不要提升为当前事实。
+
+## 新鲜度检查
+
+新鲜度检查用于判断项目记忆和来源快照是否足够新，能否支撑这次重要输出。新鲜度检查不是记忆更新。
+
+重要输出分级：
+
+| 分级 | 检查规则 | 例子 |
+| --- | --- | --- |
+| 一级 | 必须检查 | PRD、MRD、策略、路线图、评审材料、周报、月报、复盘、最终稿、面向干系人的总结、建议、优先级、决策、风险判断、指标解释、当前状态、范围、阻塞、负责人、排期、发布标准，或用户要求“最新/当前/最近”上下文。 |
+| 二级 | 记忆超过 24 小时未更新或存在待更新项时检查 | 草稿、带业务判断的头脑风暴、会议纪要提取、不会改变事实的 PRD 局部改写、内部笔记。 |
+| 三级 | 默认跳过 | 纯润色、翻译、格式转换、通用概念解释、用户明确要求只基于当前输入、与 PM 项目状态无关的代码或脚本工作。 |
+
+时间和来源阈值：
+
+- 上次记忆更新超过 24 小时，且任务属于一级输出时，必须检查，但不强制更新。
+- 上次记忆更新超过 72 小时，且任务属于一级输出时，风险较高；最终输出前建议先刷新。
+- 上次记忆更新超过 7 天，且任务是总结、规划或判断时，必须强提醒刷新。
+- `PENDING_UPDATES.md` 中存在未处理的中风险或高风险事项时，必须检查。
+- 相关来源的 `freshness_status` 为 `unknown` 或 `stale` 时，审查或最终输出前必须检查。
+
+轻量新鲜度检查只能读取：
+
+1. `CONTEXT_MANIFEST.md`
+2. `HUMAN_BRIEF.md` 中的新鲜度、当前目标和风险小节
+3. `PENDING_UPDATES.md` 中未处理事项摘要
+4. `SOURCE_REGISTRY.md` 中相关来源行
+5. `MEMORY_UPDATE_LOG.md` 最新一条记录
+
+轻量新鲜度检查期间，不要完整读取决策、证据、审查、生命周期、归档或工作复盘文件；除非检查结果显示有明确必要。
+
+新鲜度结果：
+
+| 结果 | 判定标准 | 动作 |
+| --- | --- | --- |
+| 🟢 新鲜 | 上次更新在 24 小时内，没有未处理的中高风险待更新项，相关来源为当前有效，也没有过期风险记录。 | 继续。 |
+| 🟡 可能过期 | 上次更新超过 24 小时，相关来源状态未知，存在低风险待更新项，或本地 PRD 快照超过允许时间未确认。 | 简短提示风险；只能继续生成草稿或带保留意见的结果，不要声称最终确定。 |
+| 🔴 已过期或受阻 | 一级输出且上次更新超过 72 小时，相关来源已过期，存在高风险待更新项，当前输入与当前事实冲突，或用户要求最终/对外输出但来源状态未知。 | 暂停最终输出。建议刷新记忆、同步来源或让用户确认。必要时可提供明确标注的草稿。 |
+
+## 来源快照管理
+
+当项目事实存在于飞书、Notion、Google Docs、Confluence 或类似在线文档中时，使用 `SOURCE_REGISTRY.md`。将在线文档视为事实来源，将本地 Markdown 视为某个时间点的快照。
+
+每个来源记录：
+
+```yaml
+source_id:
+name:
+source_type: online_doc | workspace_file | dataset | external_link | conversation
+online_url:
+local_snapshot:
+last_synced_at:
+freshness_status: current | unknown | stale
+max_staleness_hours: 24
+last_confirmed_by:
+notes:
+```
+
+审查或总结文档快照前，先检查相关来源行。如果来源状态未知或已过期，最终结论前必须提醒用户。
+
+## 证据出处
+
+`EVIDENCE_LOG.md` 只记录高置信证据。每条证据应包含来源类型、来源引用、方法、发现、限制、影响对象和校验状态。
+
+建议字段：
+
+```yaml
+source_type: file | online_doc_snapshot | conversation | user_confirmation | dataset | external_link
+source_ref:
+source_timestamp:
+source_version:
+quoted_excerpt:
+captured_by:
+verification_status: verified | needs_review | unverifiable
+```
+
+对话证据的支撑片段放入 `evidence-sources/conversations/`，并从 `EVIDENCE_LOG.md` 链接过去。默认只保存相关对话轮次，不保存完整对话；只有用户要求审计级留存时，才保存完整记录。
+
+## 工作复盘
+
+`work-memory/` 用于个人工作复盘，不是项目事实来源。正常项目推理时不要读取它；只有用户要求日复盘、周复盘或月复盘时才使用。
+
+日复盘关注当天推进内容、阻塞、决策、下一步动作，以及可能需要更新的项目记忆。
+
+周复盘汇总本周成果、项目进展、关键决策、协作、风险、下周重点和可复用经验。
+
+月复盘汇总影响、证据、关键贡献、重要决策、经验、失误、下月策略，以及可直接用于月报或绩效材料的要点。
 
 ## 记忆生命周期管理
 
@@ -181,21 +309,26 @@ priority: low | medium | high
 
 当用户说“更新 memory”“刷新 project-memory”“同步今天的信息”“把新内容更新到项目 memory”“整理 memory”等类似请求时，使用这个工作流。该流程是手动、由用户触发的。
 
-1. 读取 `CONTEXT_MANIFEST.md`、`MEMORY_LIFECYCLE.md`、`USER_PREFERENCES.md`、`HUMAN_BRIEF.md`、`CURRENT_STATE.md`，以及与新材料相关的日志。
+1. 读取 `CONTEXT_MANIFEST.md`、`MEMORY_LIFECYCLE.md`、`USER_PREFERENCES.md`、`HUMAN_BRIEF.md`、`CURRENT_STATE.md`、`PENDING_UPDATES.md`、相关 `SOURCE_REGISTRY.md` 来源行，以及与新材料相关的日志。
 2. 识别自上次记忆更新或交接以来发生了什么变化。
 3. 说明简短更新计划：要编辑的文件、明确不动的文件、哪些 claim 会保留为假设。
 4. 按“写入路由”处理每条信息。
-5. 在 `MEMORY_UPDATE_LOG.md` 追加简短记录，包含：
+5. 只有高置信、可追溯的证据才能写入 `EVIDENCE_LOG.md`；低置信内容保留为待更新或假设。
+6. 将已处理的待更新项标记为已接受、已拒绝、已提升或已归档。
+7. 在 `MEMORY_UPDATE_LOG.md` 追加简短记录，包含：
    - 触发方式/来源
    - 已读取文件
    - 已修改文件
    - 已提升事实
+   - 已接受证据
    - 仍保留的假设
+   - 已处理或仍未处理的待更新项
    - 发现的冲突或过期信息
+   - 已检查的来源快照
    - 已建议或已执行的生命周期变更
    - 下一次建议刷新时点
-6. 当前目标、阻塞、审查负荷或下一步人工决策变化时，刷新 `HUMAN_BRIEF.md`。
-7. 只有当更新产生有用交接上下文时，才写 `RECOVERY_NOTES.md`。
+8. 当前目标、阻塞、审查负荷、新鲜度状态或下一步人工决策变化时，刷新 `HUMAN_BRIEF.md`。
+9. 只有当更新产生有用交接上下文时，才写 `RECOVERY_NOTES.md`。
 
 不要把它描述为自动刷新、后台同步、定时审查或自动触发审计。使用“手动更新”“被调用时”“当用户要求时”等中性表述。
 
@@ -318,10 +451,13 @@ python3 scripts/label_consistency_audit.py input.csv --id-column id --label-colu
 
 1. `CURRENT_STATE.md` 是否变化？
 2. 是否有决策要写入 `DECISION_LOG.md`？
-3. 是否有证据要写入 `EVIDENCE_LOG.md`？
+3. 是否有高置信证据要写入 `EVIDENCE_LOG.md`？
 4. 是否有假设属于 `HYPOTHESIS_LAB.md`？
 5. `USER_PREFERENCES.md` 中的偏好是否变化？
-6. `HUMAN_BRIEF.md` 是否需要刷新？
-7. `MEMORY_UPDATE_LOG.md` 是否应记录这次手动刷新？
-8. `RECOVERY_NOTES.md` 是否应记录下一次交接？
-9. 是否需要把过时、重复或已被替代的记忆纳入生命周期整理建议？
+6. 是否有可能变化应先进入 `PENDING_UPDATES.md`，而不是当前事实？
+7. 在线来源快照是否需要更新 `SOURCE_REGISTRY.md`？
+8. `HUMAN_BRIEF.md` 是否需要刷新？
+9. `MEMORY_UPDATE_LOG.md` 是否应记录这次手动刷新？
+10. `RECOVERY_NOTES.md` 是否应记录下一次交接？
+11. 是否需要把过时、重复或已被替代的记忆纳入生命周期整理建议？
+12. 是否应提醒用户生成日复盘、周复盘或月复盘？

@@ -1,6 +1,6 @@
 ---
 name: pm-review-copilot
-description: PM-focused project memory, memory lifecycle management, manual update workflow, and review-gate system for Agent-assisted PRDs, strategy docs, data insight writeups, and labeling tasks. Use when the user explicitly asks to set up, update, compact, archive, or resume durable project memory, audit long Agent outputs for hallucination or unsupported claims, compare revised PRD/strategy drafts, identify human-review hotspots, or check consistency across repeated model labeling runs.
+description: PM-focused project memory, freshness checks, source snapshot tracking, memory lifecycle management, manual update workflow, work reviews, and review-gate system for Agent-assisted PRDs, strategy docs, data insight writeups, and labeling tasks. Use when the user explicitly asks to set up, update, compact, archive, or resume durable project memory, check whether memory or document snapshots are stale before important PM outputs, audit long Agent outputs for hallucination or unsupported claims, compare revised PRD/strategy drafts, identify human-review hotspots, audit evidence provenance, generate daily/weekly/monthly work reviews, or check consistency across repeated model labeling runs.
 ---
 
 # PM Review Copilot
@@ -9,7 +9,7 @@ Use this skill to move a PM from "read everything the Agent wrote" to "review on
 
 The skill combines project-memory discipline from Project Butler, RecallLoom, project-memory-skill, Memory Bank, and ProjectMem with PM-specific review gates for PRDs, strategy documents, data insights, and labeling workflows.
 
-This skill is not automatic. It does not watch files, run on a schedule, or trigger itself after every Agent response. Use it only when the user explicitly asks to initialize memory, update memory, resume from memory, review an artifact, or audit labels.
+This skill is not automatic. It does not watch files, run on a schedule, or trigger itself after every Agent response. Freshness checks are guardrails inside an invoked workflow, not background sync. Use this skill when the user explicitly asks to initialize memory, update memory, resume from memory, check memory freshness, review an artifact, audit labels, or generate work-review reports.
 
 ## Core Rule
 
@@ -22,6 +22,10 @@ Capture broadly. Promote narrowly. Review by exception.
 - Do not ask the human to reread the whole artifact when a structured risk report will do.
 - Make the review result visually scannable before the detailed tables.
 - Respect the user's recorded working style and review preferences when shaping summaries.
+- Default read small, route before reading, and load details only on demand.
+- Let the Agent detect stale context, but do not let it silently replace project truth.
+- Capture possible changes broadly in pending updates; promote only confirmed, high-confidence, traceable material into current truth.
+- Record only high-confidence evidence in `EVIDENCE_LOG.md`. Keep lower-confidence material in `PENDING_UPDATES.md` or `HYPOTHESIS_LAB.md`.
 
 ## Memory Layout
 
@@ -33,20 +37,45 @@ Default files:
 - `MEMORY_LIFECYCLE.md`: memory status definitions, active read policy, archive/supersession index, lifecycle review log.
 - `USER_PREFERENCES.md`: PM working style, output preferences, review tolerance, decision style.
 - `CURRENT_STATE.md`: confirmed current facts, metrics, constraints, active operating decisions.
+- `PENDING_UPDATES.md`: candidate changes, stale-context warnings, and unresolved update items. This is not a source of truth.
+- `SOURCE_REGISTRY.md`: online document/source registry, local snapshot paths, freshness status, and sync history.
 - `DECISION_LOG.md`: decisions, rejected options, rationale, risks, revisit conditions.
 - `HYPOTHESIS_LAB.md`: unverified ideas, assumptions, possible explanations, unresolved questions.
-- `EVIDENCE_LOG.md`: data checks, research findings, source links, methods, limitations.
+- `EVIDENCE_LOG.md`: high-confidence data checks, research findings, source links, methods, and limitations.
+- `evidence-sources/`: supporting excerpts for high-confidence evidence, especially conversation evidence.
 - `HUMAN_BRIEF.md`: short orientation for the PM; current goal, blockers, risks, next human decision.
 - `REVIEW_LOG.md`: PRD/strategy review reports and claim audits.
 - `LABEL_AUDIT.md`: labeling consistency audits and label-definition issues.
 - `MEMORY_UPDATE_LOG.md`: manual memory refreshes, sources processed, files changed, lifecycle changes, skipped items.
 - `RECOVERY_NOTES.md`: newest-first session handoff.
 
+Optional separate work-review memory:
+
+- `work-memory/WORK_MANIFEST.md`: work-review read policy and report index.
+- `work-memory/DAILY_LOG.md`: daily work notes and next-day focus.
+- `work-memory/WEEKLY_REVIEW.md`: weekly accomplishments, decisions, risks, and next priorities.
+- `work-memory/MONTHLY_REVIEW.md`: monthly impact summary and review-ready bullets.
+- `work-memory/IMPACT_LEDGER.md`: impact evidence for monthly reports, performance reviews, or promotion packets.
+- `work-memory/DECISION_HIGHLIGHTS.md`: notable decisions and the user's contribution.
+- `work-memory/LEARNING_LOG.md`: reusable lessons and personal operating insights.
+- `work-memory/FEEDBACK_LOG.md`: feedback received and follow-up actions.
+- `work-memory/REVIEW_BACKLOG.md`: candidates for future daily, weekly, or monthly reflection.
+
 Use `scripts/init_pm_memory.py` to create this layout.
 
 ## Read Order
 
 Read only what the task needs. Do not turn the memory folder into a checklist.
+
+Default read small, route before reading, load details only on demand.
+
+Default hot-path files:
+
+1. `CONTEXT_MANIFEST.md`
+2. `HUMAN_BRIEF.md`
+3. `CURRENT_STATE.md`
+4. `USER_PREFERENCES.md` only when output style or working preferences matter
+5. `PENDING_UPDATES.md` unresolved summary only before important outputs or freshness checks
 
 For resume or cross-project work, read in this order:
 
@@ -56,16 +85,20 @@ For resume or cross-project work, read in this order:
 4. `HUMAN_BRIEF.md`
 5. `USER_PREFERENCES.md`
 6. `CURRENT_STATE.md`
-7. latest relevant `pinned` or `active` entries in `DECISION_LOG.md`
-8. latest relevant `pinned` or `active` entries in `EVIDENCE_LOG.md`
-9. relevant `active` hypotheses in `HYPOTHESIS_LAB.md`
-10. latest relevant `REVIEW_LOG.md`, `LABEL_AUDIT.md`, or `MEMORY_UPDATE_LOG.md`
+7. relevant `PENDING_UPDATES.md` unresolved items
+8. relevant `SOURCE_REGISTRY.md` rows when online documents or source snapshots matter
+9. latest relevant `pinned` or `active` entries in `DECISION_LOG.md`
+10. latest relevant `pinned` or `active` entries in `EVIDENCE_LOG.md`
+11. relevant `active` hypotheses in `HYPOTHESIS_LAB.md`
+12. latest relevant `REVIEW_LOG.md`, `LABEL_AUDIT.md`, or `MEMORY_UPDATE_LOG.md`
 
 Default read policy:
 
 - Always read `pinned` and `active` memory that is relevant to the task.
 - Read `background` memory only when it is semantically relevant or the user asks for history.
 - Do not read `archived`, `superseded`, or `deprecated` entries by default; consult them only for audits, disputes, historical reconstruction, or explicit user requests.
+- Do not read full `DECISION_LOG.md`, `EVIDENCE_LOG.md`, `REVIEW_LOG.md`, `MEMORY_LIFECYCLE.md`, or work-review logs by default.
+- Do not read `work-memory/` during project reasoning unless the user asks for daily, weekly, or monthly work review.
 - If a file has not adopted lifecycle metadata yet, treat its current-truth sections as `active` and old logs as `background` until the next lifecycle review.
 
 When two project memories are relevant, read both manifests and briefs first, then compare current facts, decisions, metrics, and open questions before drafting.
@@ -79,8 +112,11 @@ Route new information by status:
 | Material | Canonical target |
 | --- | --- |
 | Confirmed current fact, metric definition, constraint, active rule | `CURRENT_STATE.md` |
+| Candidate change, unresolved stale-context item, possible update | `PENDING_UPDATES.md` |
+| Online document, local snapshot, source freshness status | `SOURCE_REGISTRY.md` |
 | Product or strategy decision and rationale | `DECISION_LOG.md` |
-| Data check, experiment, user research, source-backed finding | `EVIDENCE_LOG.md` |
+| High-confidence data check, experiment, user research, source-backed finding | `EVIDENCE_LOG.md` |
+| Verbatim conversation excerpt or source excerpt supporting evidence | `evidence-sources/` |
 | Unverified assumption, open explanation, risky inference | `HYPOTHESIS_LAB.md` |
 | Human-facing summary, blocker, next decision | `HUMAN_BRIEF.md` |
 | PRD/strategy review result, claim audit, hallucination risk | `REVIEW_LOG.md` |
@@ -89,6 +125,7 @@ Route new information by status:
 | Lifecycle status change, archive index, supersession index, default-read exclusion | `MEMORY_LIFECYCLE.md` |
 | Manual memory refresh summary, processed source list, skipped items | `MEMORY_UPDATE_LOG.md` |
 | End-of-session handoff | `RECOVERY_NOTES.md` |
+| Daily, weekly, or monthly personal work reflection | `work-memory/` |
 
 Do not duplicate the same full entry across files. Link or summarize when navigation needs it.
 
@@ -102,6 +139,97 @@ Do not promote anything from `HYPOTHESIS_LAB.md` to `CURRENT_STATE.md` unless at
 - The claim cites an external or internal source supplied in the task.
 
 When promoting, mark the hypothesis as promoted and link the new canonical location.
+
+Only high-confidence evidence belongs in `EVIDENCE_LOG.md`. Do not record low- or medium-confidence material as evidence; route it to `PENDING_UPDATES.md` or `HYPOTHESIS_LAB.md` instead. Treat an Agent's prior summary as a clue, not evidence, unless it includes a verifiable source excerpt or the user reconfirms it.
+
+Conversation-derived evidence may be promoted only when it includes a speaker, timestamp or turn marker, source reference, and a short verbatim excerpt. If no transcript or excerpt is available, mark the item as `needs_review` in `PENDING_UPDATES.md` and do not promote it to current truth.
+
+## Freshness Check
+
+Use a freshness check to decide whether project memory and source snapshots are current enough for an important output. A freshness check is not a memory update.
+
+Important-output tiers:
+
+| Tier | Check rule | Examples |
+| --- | --- | --- |
+| Tier 1 | Always run a freshness check | PRD/MRD, strategy, roadmap, review material, weekly/monthly report, retrospective, final draft, stakeholder-facing summary, recommendation, priority, decision, risk judgment, metric interpretation, current status, scope, blocker, owner, timeline, launch criteria, or a task asking for latest/current/recent context. |
+| Tier 2 | Run only when memory is older than 24 hours or pending updates exist | Drafts, brainstorming with business judgment, meeting-note extraction, PRD wording changes that should not alter facts, internal notes. |
+| Tier 3 | Skip by default | Pure copyediting, translation, formatting conversion, generic explanation, user explicitly says to use only current input, or PM-irrelevant code/script work. |
+
+Time and source thresholds:
+
+- More than 24 hours since the last memory update triggers a check for Tier 1 outputs, but does not force an update.
+- More than 72 hours since the last memory update plus a Tier 1 task is high risk; recommend a refresh before final output.
+- More than 7 days since the last memory update plus a summary, planning, or judgment task requires a strong refresh warning.
+- Any unresolved medium- or high-risk item in `PENDING_UPDATES.md` requires a check.
+- Any relevant source with `freshness_status: unknown` or `freshness_status: stale` requires a check before review or final output.
+
+Lightweight freshness check may inspect only:
+
+1. `CONTEXT_MANIFEST.md`
+2. `HUMAN_BRIEF.md` freshness, current-goal, and risk sections
+3. `PENDING_UPDATES.md` unresolved summaries
+4. relevant `SOURCE_REGISTRY.md` rows
+5. the latest entry in `MEMORY_UPDATE_LOG.md`
+
+Do not read full decision, evidence, review, lifecycle, archive, or work-review files during a lightweight freshness check unless the check finds a concrete reason.
+
+Freshness result:
+
+| Result | Criteria | Action |
+| --- | --- | --- |
+| 🟢 Fresh | Last update is within 24 hours, no unresolved medium/high pending updates, relevant sources are current, and no stale risk is recorded. | Continue. |
+| 🟡 Possibly stale | Last update is older than 24 hours, relevant source freshness is unknown, low-risk pending updates exist, or a local PRD snapshot has not been confirmed within its allowed freshness window. | Warn briefly; continue only as draft or with a caveat. Do not claim final certainty. |
+| 🔴 Stale / blocked | Last update is older than 72 hours for Tier 1 work, a relevant source is stale, high-risk pending updates exist, current input conflicts with current state, or the user asks for final/stakeholder-facing output while source freshness is unknown. | Pause final output. Recommend memory refresh, source sync, or user confirmation. Offer a clearly labeled draft if useful. |
+
+## Source Snapshot Management
+
+Use `SOURCE_REGISTRY.md` when project truth lives in online documents such as Feishu/Lark, Notion, Google Docs, Confluence, or similar systems. Treat the online document as the source of truth and the local Markdown file as a snapshot.
+
+Record each source with:
+
+```yaml
+source_id:
+name:
+source_type: online_doc | workspace_file | dataset | external_link | conversation
+online_url:
+local_snapshot:
+last_synced_at:
+freshness_status: current | unknown | stale
+max_staleness_hours: 24
+last_confirmed_by:
+notes:
+```
+
+Before reviewing or summarizing a document snapshot, check the relevant source row. If freshness is unknown or stale, warn the user before producing final conclusions.
+
+## Evidence Attribution
+
+`EVIDENCE_LOG.md` is for high-confidence evidence only. Every entry should include source type, source reference, method, finding, limitations, affected memory, and verification status.
+
+Recommended evidence fields:
+
+```yaml
+source_type: file | online_doc_snapshot | conversation | user_confirmation | dataset | external_link
+source_ref:
+source_timestamp:
+source_version:
+quoted_excerpt:
+captured_by:
+verification_status: verified | needs_review | unverifiable
+```
+
+For conversation evidence, store the supporting excerpt under `evidence-sources/conversations/` and link to it from `EVIDENCE_LOG.md`. Store only the relevant turns by default, not the whole transcript. Save a full transcript only when the user asks for audit-grade preservation.
+
+## Work Review
+
+Use `work-memory/` for personal work review, not project truth. Do not read it during normal project reasoning unless the user asks for daily, weekly, or monthly work review.
+
+Daily review focuses on what moved today, blockers, decisions, next actions, and memory updates that may be needed.
+
+Weekly review rolls up accomplishments, project progress, key decisions, collaboration, risks, next-week priorities, and reusable lessons.
+
+Monthly review rolls up impact, evidence, key contributions, decisions, lessons, misses, next-month strategy, and review-ready bullet points.
 
 ## Memory Lifecycle Management
 
@@ -180,21 +308,26 @@ Treat these preferences as guidance, not current project truth. Store them in `U
 
 Use this workflow when the user asks to "update memory", "refresh project-memory", "sync today's notes", "把新内容更新到项目 memory", "整理 memory", or similar. This workflow is manual and user-triggered.
 
-1. Read `CONTEXT_MANIFEST.md`, `MEMORY_LIFECYCLE.md`, `USER_PREFERENCES.md`, `HUMAN_BRIEF.md`, `CURRENT_STATE.md`, and only the logs relevant to the new material.
+1. Read `CONTEXT_MANIFEST.md`, `MEMORY_LIFECYCLE.md`, `USER_PREFERENCES.md`, `HUMAN_BRIEF.md`, `CURRENT_STATE.md`, `PENDING_UPDATES.md`, relevant `SOURCE_REGISTRY.md` rows, and only the logs relevant to the new material.
 2. Identify what changed since the last memory update or handoff.
 3. State a short update plan: files to edit, files intentionally left untouched, and any claims that will stay as hypotheses.
 4. Route each item by status using Write Routing.
-5. Append a concise entry to `MEMORY_UPDATE_LOG.md` with:
+5. Promote only high-confidence, traceable evidence into `EVIDENCE_LOG.md`; keep lower-confidence material pending or hypothetical.
+6. Mark processed pending items as accepted, rejected, promoted, or archived.
+7. Append a concise entry to `MEMORY_UPDATE_LOG.md` with:
    - trigger/source
    - files read
    - files changed
    - facts promoted
+   - evidence accepted
    - hypotheses kept open
+   - pending updates resolved or left open
    - conflicts or stale items found
+   - source snapshots checked
    - lifecycle changes proposed or applied
    - next recommended refresh point
-6. Refresh `HUMAN_BRIEF.md` when the current goal, blocker, review load, or next human decision changed.
-7. Add `RECOVERY_NOTES.md` only when the update creates useful handoff context.
+8. Refresh `HUMAN_BRIEF.md` when the current goal, blocker, review load, freshness status, or next human decision changed.
+9. Add `RECOVERY_NOTES.md` only when the update creates useful handoff context.
 
 Do not describe this as automatic refresh, background sync, scheduled review, or auto-triggered audit. Say "manual update", "when invoked", or "when the user asks."
 
@@ -317,10 +450,13 @@ Always consider:
 
 1. Did `CURRENT_STATE.md` change?
 2. Was a decision made for `DECISION_LOG.md`?
-3. Was evidence added for `EVIDENCE_LOG.md`?
+3. Was high-confidence evidence added for `EVIDENCE_LOG.md`?
 4. Did an assumption belong in `HYPOTHESIS_LAB.md`?
 5. Did user preference guidance change in `USER_PREFERENCES.md`?
-6. Does `HUMAN_BRIEF.md` need refreshing?
-7. Should `MEMORY_UPDATE_LOG.md` record this manual refresh?
-8. Should `RECOVERY_NOTES.md` record the next handoff?
-9. Should stale, duplicated, or superseded memory be proposed for lifecycle review?
+6. Should possible changes go to `PENDING_UPDATES.md` instead of current truth?
+7. Did an online source snapshot need a `SOURCE_REGISTRY.md` update?
+8. Does `HUMAN_BRIEF.md` need refreshing?
+9. Should `MEMORY_UPDATE_LOG.md` record this manual refresh?
+10. Should `RECOVERY_NOTES.md` record the next handoff?
+11. Should stale, duplicated, or superseded memory be proposed for lifecycle review?
+12. Should a daily, weekly, or monthly work-review entry be offered?
