@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Added freshness checks before important PM outputs, including explicit trigger tiers and stale-source handling.
+- Added `PENDING_UPDATES.md` and `SOURCE_REGISTRY.md` to separate unconfirmed changes from durable project facts and to track online-document snapshots.
+- Added high-confidence-only evidence guidance, including evidence provenance and saved conversation excerpts under `evidence-sources/`.
+- Added `work-memory/` for daily, weekly, and monthly work reviews without polluting project memory.
+- Updated Chinese and English README documentation to explain the new memory freshness, source snapshot, evidence provenance, and work-review workflows.
+
 ## 0.1.0
 
 - Added English skill `pm-review-copilot`.
