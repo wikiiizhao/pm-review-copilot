@@ -2,9 +2,9 @@
 
 언어: [中文](../README.md) | [English](README.en.md) | [日本語](README.ja.md) | 한국어
 
-PM Review Copilot은 제품 관리자를 위한, Agent 워크플로에서 사용할 수 있는 프로젝트 메모리 및 리뷰 skill 모음입니다.
+PM Review Copilot은 제품 관리자를 위한, Agent 워크플로에서 사용할 수 있는 프로젝트 메모리, 최신성 점검, 소스 스냅샷 관리, 업무 리뷰, 산출물 리뷰 skill 모음입니다.
 
-프로젝트 memory를 로컬에 지속적으로 저장하고, Agent가 생성한 긴 문서, 여러 차례의 수정본, 라벨링 결과를 구조적으로 검토해 여러 프로젝트와 협업 라운드에서 근거 부족, memory 충돌, 환각 위험, 사람이 확인해야 할 지점을 더 빨리 찾을 수 있게 돕습니다.
+프로젝트 memory를 로컬에 지속적으로 저장하고, 중요한 산출물 생성 전에 컨텍스트가 오래되지 않았는지 확인하며, 온라인 문서와 로컬 스냅샷을 관리하고, Agent가 생성한 긴 문서, 여러 차례의 수정본, 라벨링 결과를 구조적으로 검토합니다. 이를 통해 여러 프로젝트와 협업 라운드에서 근거 부족, memory 충돌, 환각 위험, 사람이 확인해야 할 지점을 더 빨리 찾을 수 있게 돕습니다.
 
 이 저장소에는 영어 버전과 중국어 버전의 skill이 포함되어 있습니다.
 
@@ -42,6 +42,10 @@ PM Review Copilot은 제품 관리자를 위한, Agent 워크플로에서 사용
 - 지표, 실험 결론, 데이터 인사이트에 분모, 시간 범위, 출처, 정의 설명이 빠질 수 있습니다.
 - “TBD”, “확인 필요”, “가능성 있음” 같은 불확실한 정보가 이후 버전에서 확정 사실처럼 바뀔 수 있습니다.
 - 모델의 여러 차례 라벨링 결과가 일관되지 않을 수 있습니다. 데이터가 많아지면 사람이 우선 검토해야 할 불일치 샘플과 라벨 경계를 빠르게 찾기 어렵습니다.
+- 바쁠 때는 프로젝트 memory를 수동으로 업데이트하는 일을 잊기 쉽고, 이후 Agent의 요약, 계획, 리뷰가 오래된 결론에 기반할 수 있습니다.
+- PRD는 Lark, Notion, Google Docs 같은 온라인 문서에 있는 경우가 많습니다. 로컬 Markdown 스냅샷을 다시 내보내지 않으면 Agent가 오래된 내용을 검토할 수 있습니다.
+- 근거가 결론만 기록하고 출처를 남기지 않으면 나중에 검증하기 어렵습니다. 신뢰도가 낮은 “근거”를 memory로 승격하면 새로운 환각 위험도 만들 수 있습니다.
+- 프로젝트 리뷰 외에도 일간, 주간, 월간 업무 리뷰가 필요합니다. 이를 통해 일상적인 진행 상황을 회고와 보고에 쓰기 쉬운 기록으로 바꿀 수 있습니다.
 
 PM Review Copilot의 목표는 Agent 워크플로에서 “사람의 검토 효율이 낮다”는 병목을 엔지니어링 방식으로 해결하는 것입니다. 안정적인 컨텍스트를 기록하고, 가설을 분리하고, 충돌과 위험을 드러내고, 사람의 의사결정을 축적해 정말 검토할 가치가 있는 부분에 주의를 먼저 쓸 수 있게 합니다.
 
@@ -50,13 +54,18 @@ PM Review Copilot의 목표는 Agent 워크플로에서 “사람의 검토 효�
 | 기능 | 설명 |
 | --- | --- |
 | 프로젝트 memory 초기화 | `project-memory/`를 만들고 현재 사실, 의사결정, 근거, 가설, 리뷰 로그, 라벨링 리뷰, 사용자 선호, 인수인계 기록을 저장합니다. |
+| 최신성 점검 | PRD, 전략, 주간 보고서, 월간 보고서, 최종 결론 같은 중요한 산출물 전에 프로젝트 memory, 보류 중인 업데이트, 소스 스냅샷이 오래되지 않았는지 확인합니다. |
+| 보류 업데이트 풀 | `PENDING_UPDATES.md`에 변경 후보, 오래되었을 수 있는 컨텍스트, 확인이 필요한 항목을 임시로 보관해 미확인 정보를 현재 사실로 바로 승격하지 않게 합니다. |
+| 소스 스냅샷 관리 | `SOURCE_REGISTRY.md`로 온라인 문서, 로컬 스냅샷, 마지막 동기화 시각, 최신성 상태를 추적합니다. 온라인 문서는 사실의 원천으로, 로컬 Markdown은 스냅샷으로 취급합니다. |
 | memory 생애주기 관리 | memory를 `pinned`, `active`, `background`, `archived`, `superseded`, `deprecated`, `needs_review` 상태로 관리해 오래된 내용이 기본적으로 Agent 컨텍스트를 차지하지 않게 합니다. |
+| 고신뢰 근거와 출처 | `EVIDENCE_LOG.md`에는 고신뢰 근거만 저장합니다. 파일, 온라인 스냅샷, 과거 대화에서 온 근거는 검증 가능한 출처를 남기고, 대화 발췌는 `evidence-sources/`에 저장합니다. |
 | 영어/중국어 버전 | 영어 워크플로에는 영어 버전, 중국어 PM 워크플로에는 중국어 버전을 사용할 수 있으며, 중국어 버전은 기본적으로 중국어 템플릿과 보고서를 출력합니다. |
 | 리뷰 결론 시각화 | 리뷰 결과 상단에 🟢🟡🔴 를 사용해 통과 여부와 사람의 검토 부담을 보여줍니다. |
 | 제품 전략 리뷰 | 사실, 지표, 인과관계, 의사결정, 가설, 제안에 근거가 있는지 또는 프로젝트 memory와 충돌하는지 확인합니다. |
 | 버전 차이 리뷰 | 기존 PRD/전략 초안과 새 초안을 비교해 새 주장, 삭제된 제약, 지표 정의 변경, 출시 기준 변경을 강조합니다. |
 | 라벨링 일관성 리뷰 | 여러 차례의 모델 라벨링이나 여러 사람의 라벨링 결과를 검토해 고위험 불일치 샘플과 라벨 경계 문제를 찾습니다. |
 | 수동 memory 업데이트 | 사용자가 명시적으로 요청할 때만 새 사실, 근거, 의사결정, 가설, 인수인계 정보를 해당 memory 파일에 기록합니다. |
+| 업무 리뷰 | 별도의 `work-memory/`에 일간, 주간, 월간 리뷰, 영향 기록, 의사결정 하이라이트, 배운 점을 저장해 프로젝트 사실을 오염시키지 않습니다. |
 | 사용자 선호 기록 | 초기화할 때 언어, 출력 길이, 리뷰 스타일, 의사결정 지원 방식에 대한 선호를 기록할 수 있습니다. |
 
 ## 설치
@@ -116,6 +125,11 @@ Use $pm-review-copilot to initialize project-memory for this project and ask onl
 python3 skills/pm-review-copilot/scripts/init_pm_memory.py --path . --project-name "My Project"
 ```
 
+초기화 스크립트는 다음을 만듭니다.
+
+- `project-memory/`: 프로젝트 사실, 의사결정, 근거, 가설, 보류 업데이트, 소스 등록, 리뷰 기록.
+- `work-memory/`: 별도의 일간, 주간, 월간 리뷰와 영향 기록.
+
 ### 2. PRD 또는 전략 문서 리뷰
 
 ```text
@@ -139,7 +153,31 @@ Use $pm-review-copilot to update project-memory with today's new decisions, evid
 
 이 skill은 자동으로 실행되지 않으며 백그라운드에서 동기화되지 않습니다. 사용자가 명시적으로 요청할 때만 memory를 업데이트합니다.
 
-### 4. 라벨링 일관성 리뷰
+### 4. 중요한 산출물 전에 최신성 점검
+
+```text
+Use $pm-review-copilot to check whether project-memory, pending updates, and source snapshots are stale before generating the final summary for this PRD.
+```
+
+최신성 점검은 기본적으로 `HUMAN_BRIEF.md`, `PENDING_UPDATES.md`, `SOURCE_REGISTRY.md`, 최신 `MEMORY_UPDATE_LOG.md` 같은 적은 수의 라우팅 파일만 읽습니다. 점검 결과 더 깊은 확인이 필요할 때를 제외하고 모든 과거 memory 파일을 읽지는 않습니다.
+
+### 5. 온라인 문서 소스 등록
+
+```text
+Use $pm-review-copilot to register this Lark PRD in SOURCE_REGISTRY.md, including the local Markdown snapshot path and last sync time.
+```
+
+이후 Agent가 로컬 스냅샷을 리뷰하거나 요약할 때 먼저 소스 상태가 `current`, `unknown`, `stale` 중 무엇인지 표시해야 합니다.
+
+### 6. 업무 리뷰 생성
+
+```text
+Use $pm-review-copilot to generate a weekly work review based on this week's project-memory updates, review logs, and my notes.
+```
+
+업무 리뷰는 `work-memory/`에 기록되며 기본적으로 프로젝트 사실로 읽히지 않습니다.
+
+### 7. 라벨링 일관성 리뷰
 
 ```bash
 python3 skills/pm-review-copilot/scripts/label_consistency_audit.py labels.csv \
@@ -169,6 +207,11 @@ python3 skills/pm-review-copilot/scripts/label_consistency_audit.py labels.csv \
 
 - 넓게 수집하고, 선별해 축적하며, 예외를 검토합니다.
 - 장기적으로 유지해야 할 사실은 채팅 memory에 의존하지 않고 파일에 저장합니다.
+- 기본적으로 적게 읽습니다. 먼저 어디를 읽어야 하는지 판단하고, 필요한 memory 파일만 확장해 읽습니다.
+- 중요한 산출물 전에 memory와 소스의 최신성을 확인합니다. 하지만 최신성 점검을 자동 업데이트로 취급하지 않습니다.
+- 바뀌었을 수 있는 내용은 먼저 보류 업데이트 풀에 둡니다. 확인되었고, 신뢰도가 높으며, 추적 가능한 정보만 현재 사실로 승격합니다.
+- `EVIDENCE_LOG.md`에는 고신뢰 근거만 저장합니다. 신뢰도가 낮은 내용은 보류 업데이트나 가설에 둡니다.
+- 온라인 문서는 사실의 원천으로, 로컬 Markdown은 스냅샷으로 취급합니다. 스냅샷을 검토하기 전에 소스 등록을 확인합니다.
 - 근거, 출처, 사용자 의사결정이 없으면 가설을 사실로 승격하지 않습니다.
 - 리뷰 보고서는 Agent가 얼마나 많은 일을 했는지 보여주기보다 사람의 주의를 돕도록 최적화합니다.
 - 이것은 수동으로 호출하는 skill이며, 자동 리뷰나 백그라운드 동기화 시스템이 아님을 명확히 합니다.
