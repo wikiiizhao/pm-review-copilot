@@ -1,6 +1,6 @@
 ---
 name: pm-review-copilot
-description: PM-focused project memory, freshness checks, source snapshot tracking, memory lifecycle management, manual update workflow, work reviews, and review-gate system for Agent-assisted PRDs, strategy docs, data insight writeups, and labeling tasks. Use when the user explicitly asks to set up, update, compact, archive, or resume durable project memory, check whether memory or document snapshots are stale before important PM outputs, audit long Agent outputs for hallucination or unsupported claims, compare revised PRD/strategy drafts, identify human-review hotspots, audit evidence provenance, generate daily/weekly/monthly work reviews, or check consistency across repeated model labeling runs.
+description: PM-focused project memory, scenario routing, freshness checks, source snapshot tracking, memory lifecycle management, manual update workflow, tiered review modes, claim risk scoring, work reviews, and review-gate system for Agent-assisted PRDs, strategy docs, data insight writeups, and labeling tasks. Use when the user explicitly asks to set up, update, compact, archive, or resume durable project memory, check whether memory or document snapshots are stale before important PM outputs, audit long Agent outputs for hallucination or unsupported claims, compare revised PRD/strategy drafts, identify human-review hotspots, audit evidence provenance, generate daily/weekly/monthly work reviews, or check consistency across repeated model labeling runs.
 ---
 
 # PM Review Copilot
@@ -26,6 +26,23 @@ Capture broadly. Promote narrowly. Review by exception.
 - Let the Agent detect stale context, but do not let it silently replace project truth.
 - Capture possible changes broadly in pending updates; promote only confirmed, high-confidence, traceable material into current truth.
 - Record only high-confidence evidence in `EVIDENCE_LOG.md`. Keep lower-confidence material in `PENDING_UPDATES.md` or `HYPOTHESIS_LAB.md`.
+
+## Scenario Routing
+
+Use this table before reading memory. "First read" is the default minimum read set, not a checklist. "Writable files" is the allowed destination set for that workflow, not a requirement to edit every file.
+
+| User intent | Workflow | First read | Writable files | Freshness requirement | Output format |
+| --- | --- | --- | --- | --- | --- |
+| Initialize durable PM memory | Memory setup | Existing `CONTEXT_MANIFEST.md` only if a memory folder already exists | Full `project-memory/` layout, optional `work-memory/` | Skip unless importing current sources | Setup summary, created files, minimal preference questions |
+| Resume a project or recover context | Recovery | `CONTEXT_MANIFEST.md`, `MEMORY_LIFECYCLE.md`, `RECOVERY_NOTES.md`, `HUMAN_BRIEF.md`, `USER_PREFERENCES.md`, `CURRENT_STATE.md`, relevant pending/source rows | Usually none; `HUMAN_BRIEF.md`, `PENDING_UPDATES.md`, or `RECOVERY_NOTES.md` only when user asks to update | Check if an important output follows | Orientation brief, current risks, next human decision |
+| Check whether context is stale | Freshness check | Lightweight freshness set only | None by default; do not mutate memory during a check | This is the freshness workflow | 🟢/🟡/🔴 freshness result, reason, recommended next step |
+| Update or sync project memory manually | Manual memory update | Manifest, lifecycle, preferences, brief, current state, pending updates, relevant source rows and logs | Route by Write Routing plus `MEMORY_UPDATE_LOG.md`; refresh `HUMAN_BRIEF.md` if needed | Check relevant source freshness before promoting current truth | Update plan, changed files, promoted facts, unresolved items |
+| Compact, archive, or clean project memory | Lifecycle management | Manifest, lifecycle, brief, current state, related logs with stale or duplicate material | `MEMORY_LIFECYCLE.md`, affected memory files, `MEMORY_UPDATE_LOG.md` | Check only if the cleanup affects important current output | Proposed lifecycle changes first, then applied changes after approval |
+| Review a PRD, strategy, insight memo, or long plan | PM review gate | Artifact, hot-path memory, relevant pending/source rows, relevant decisions/evidence/hypotheses | `REVIEW_LOG.md` only when the user asks to save the audit or it affects future work | Tier 1 or Tier 2 based on artifact importance | Verdict, review load, must-check table, claim audit, conflicts, drift |
+| Review a revised draft | Diff review | Old draft, new draft, hot-path memory, relevant decisions/evidence | `REVIEW_LOG.md` when useful | Same tier as the artifact being reviewed | Added/removed risk, changed metrics, deleted constraints, drift table |
+| Audit repeated labeling outputs | Labeling consistency audit | Dataset/report, label definitions, relevant metric or decision context | `LABEL_AUDIT.md`; `PENDING_UPDATES.md` for unresolved taxonomy questions | Usually skip; check if labels feed important metrics or decisions | Agreement rate, high-risk disagreements, taxonomy issues |
+| Generate daily, weekly, or monthly work review | Work review | Relevant `work-memory/` files, recent memory update/review logs, user notes | `work-memory/` files, optionally `REVIEW_BACKLOG.md` | Tier 1 for stakeholder-facing weekly/monthly reports | Daily/weekly/monthly review with impact, risks, next focus |
+| End a meaningful session | Session handoff | Current task context, `HUMAN_BRIEF.md`, changed memory files | `RECOVERY_NOTES.md`; `HUMAN_BRIEF.md` if state changed | Check only if handoff includes important current claims | Handoff note or prompt asking whether to update memory |
 
 ## Memory Layout
 
@@ -331,6 +348,18 @@ Use this workflow when the user asks to "update memory", "refresh project-memory
 
 Do not describe this as automatic refresh, background sync, scheduled review, or auto-triggered audit. Say "manual update", "when invoked", or "when the user asks."
 
+## Review Modes
+
+Default to Standard Review unless the user explicitly asks for speed, strictness, or audit depth.
+
+| Mode | Use when | Read depth | Output depth |
+| --- | --- | --- | --- |
+| Fast Review | The user says "quick scan", "spot check", "can I keep going", or wants early feedback on a draft. | Artifact plus hot-path memory; run lightweight freshness only when required by output tier. | Verdict, review load, top must-check items, and only high-risk claim rows. Keep it short. |
+| Standard Review | Default for PRDs, strategy docs, data insight memos, roadmaps, and substantial revisions. | Artifact, hot-path memory, relevant pending/source rows, and relevant decisions/evidence/hypotheses. | Full PM Review Gate, claim risk scores for decision-changing or evidence-sensitive claims, conflicts, drift, and safe-to-ignore notes. |
+| Audit-Grade Review | The user asks for "strict", "audit", "can this ship", "external/stakeholder-ready", or the artifact affects metrics, launch, compliance, resourcing, or a disputed decision. | Broader relevant memory, source registry rows, evidence and decision logs, previous reviews, old draft, and source excerpts when available. | Full review with scoring basis, evidence provenance, freshness caveats, unresolved questions, and a clear stop/go recommendation. |
+
+Do not silently upgrade a brief user request into a long audit. If the risk profile suggests a deeper review, state the reason and offer or proceed with the smallest mode that can answer the user's question safely.
+
 ## PM Review Gate
 
 Use this gate after the Agent writes or revises a PRD, strategy, data-insight memo, or long plan.
@@ -342,6 +371,7 @@ Return this structure:
 ```markdown
 ## Review Verdict
 🟢 Verdict: Pass · Review load: 🟢 Low
+Review mode: Standard Review
 One-line summary:
 
 ### Verdict Legend
@@ -354,8 +384,8 @@ One-line summary:
 | --- | --- | --- | --- | --- |
 
 ## Claim Audit
-| Type | Location | Claim | Evidence status | Risk | Action |
-| --- | --- | --- | --- | --- | --- |
+| Type | Location | Claim | Evidence status | Risk score | Risk basis | Action |
+| --- | --- | --- | --- | --- | --- | --- |
 
 ## Memory Conflicts
 | Location | Draft says | Memory says | Source file | Resolution |
@@ -377,6 +407,26 @@ Claim types:
 - `decision`: adopted product/strategy choice.
 - `hypothesis`: plausible but unverified assumption.
 - `recommendation`: proposed action.
+
+Claim risk scoring:
+
+Score each audited claim across five dimensions. Use 0 when no meaningful risk is visible, 1 when the claim needs confirmation, and 2 when the issue can materially change a product, metric, launch, or stakeholder decision.
+
+| Dimension | 0 | 1 | 2 |
+| --- | --- | --- | --- |
+| Evidence gap | Clear cited evidence or user confirmation | Weak, indirect, or incomplete evidence | No evidence for a claim that sounds factual |
+| Decision impact | Informational only | Could affect local wording or prioritization | Could affect scope, launch, resourcing, roadmap, or stakeholder commitment |
+| Memory conflict | No conflict with relevant memory | Possible tension with `background` or incomplete memory | Conflicts with `pinned` or `active` memory |
+| Metric risk | No metric or metric is well defined | Missing minor detail, such as segment or caveat | Missing denominator, time window, baseline, attribution, or definition |
+| Freshness risk | Source and memory are current | Source freshness unknown or slightly stale | Source is stale, blocked, or conflicts with current input |
+
+Risk score:
+
+- `0-2`: low risk; usually safe to ignore or skim.
+- `3-5`: medium risk; PM should confirm.
+- `6-10`: high risk; include in Must Check.
+- If `memory conflict = 2`, or `decision impact = 2` plus `evidence gap >= 1`, treat the claim as at least medium risk even when the total score is lower.
+- In Audit-Grade Review, include the scoring basis for every non-zero dimension. In Fast Review, score only high-risk or decision-changing claims.
 
 Risk signals:
 

@@ -1,4 +1,4 @@
 interface:
   display_name: "PM Review Copilot"
-  short_description: "PM reviews, freshness checks, work reports"
-  default_prompt: "Use $pm-review-copilot to check memory freshness, review this PRD for risky claims and conflicts, then update project memory only when durable high-confidence context changed."
+  short_description: "PM routing, reviews, freshness checks, work reports"
+  default_prompt: "Use $pm-review-copilot to route this PM task, check memory freshness when needed, run a Standard Review with claim risk scoring for this PRD, then update project memory only when durable high-confidence context changed."

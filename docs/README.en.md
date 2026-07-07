@@ -54,14 +54,17 @@ PM Review Copilot aims to address the bottleneck of low human review efficiency 
 | Capability | Description |
 | --- | --- |
 | Project memory setup | Creates `project-memory/` with current facts, decisions, evidence, hypotheses, review logs, labeling reviews, user preferences, and handoff notes. |
+| Scenario routing | Routes the user's intent before reading memory, clarifying the workflow, minimum read set, writable files, freshness requirement, and output format to reduce over-reading and accidental writes. |
 | Freshness checks | Checks whether project memory, pending updates, and source snapshots may be stale before important outputs such as PRDs, strategies, weekly reports, monthly reports, and final conclusions. |
 | Pending update pool | Uses `PENDING_UPDATES.md` to hold candidate changes, possibly stale context, and items that need confirmation before they are promoted into current facts. |
 | Source snapshot management | Uses `SOURCE_REGISTRY.md` to track online documents, local snapshots, last sync times, and freshness status. Online documents are treated as the source of truth; local Markdown files are snapshots. |
 | Memory lifecycle management | Marks memory as `pinned`, `active`, `background`, `archived`, `superseded`, `deprecated`, or `needs_review` so stale content does not consume agent context by default. |
 | High-confidence evidence and provenance | Keeps only high-confidence evidence in `EVIDENCE_LOG.md`. Evidence from files, online snapshots, or historical conversations must keep a verifiable source; conversation excerpts are saved under `evidence-sources/`. |
 | English and Chinese skills | Use the English skill for English workflows and the Chinese skill for Chinese PM workflows with Chinese templates and reports by default. |
+| Tiered review modes | Supports Fast Review, Standard Review, and Audit-Grade Review to control read depth and output detail by scenario. Standard Review is the default. |
 | Visual review verdict | Uses 🟢🟡🔴 at the top of review outputs to show whether the work passes and how heavy the human review load is. |
 | Product strategy review | Checks whether facts, metrics, causality, decisions, hypotheses, and recommendations are supported by evidence or conflict with project memory. |
+| Claim risk scoring | Scores important claims across evidence gap, decision impact, memory conflict, metric risk, and freshness risk so high-risk human-check hotspots rise first. |
 | Revision diff review | Compares old and new PRD or strategy drafts, highlighting new assertions, removed constraints, metric-definition changes, and launch-criteria changes. |
 | Labeling consistency review | Reviews repeated model-labeling or multi-rater outputs to find high-risk disagreement samples and taxonomy boundary issues. |
 | Manual memory update | Writes new facts, evidence, decisions, assumptions, and handoff notes to the right memory files only when the user explicitly asks. |
@@ -136,11 +139,14 @@ The setup script creates:
 Use $pm-review-copilot to review this PRD. Focus on unsupported assertions, metric-definition issues, conflicts with project-memory, and items that require my confirmation.
 ```
 
+You can specify the review depth, such as "Fast Review", "Standard Review", or "Audit-Grade Review". If unspecified, the skill defaults to Standard Review.
+
 The output includes:
 
 - A visual verdict at the top, for example `🟡 Verdict: needs local confirmation · Human review load: 🟡 medium`
+- The current review mode
 - Must-check items
-- Product strategy review
+- Claim audits with five-dimension risk scores
 - Memory conflicts
 - Drift from the previous version
 - Items that can be safely ignored
@@ -206,6 +212,7 @@ python3 skills/pm-review-copilot/scripts/label_consistency_audit.py labels.csv \
 ## Design Principles
 
 - Collect broadly, preserve selectively, and review exceptions.
+- Route the scenario first: choose the workflow, minimum read set, writable files, and output format before reading deeply.
 - Store long-lived facts in files instead of relying on chat memory.
 - Read small by default: route first, then expand only into the memory files needed for the task.
 - Check memory and source freshness before important outputs, but do not treat freshness checks as automatic updates.
@@ -213,6 +220,8 @@ python3 skills/pm-review-copilot/scripts/label_consistency_audit.py labels.csv \
 - Keep `EVIDENCE_LOG.md` for high-confidence evidence only. Low-confidence material belongs in pending updates or hypotheses.
 - Treat online documents as sources of truth and local Markdown files as snapshots. Check the source registry before reviewing a snapshot.
 - Do not promote assumptions into facts without evidence, sources, or user decisions.
+- Match review depth to the situation: Fast Review for early scans, Standard Review by default, Audit-Grade Review for external or high-impact decisions.
+- Use claim risk scoring to prioritize human attention instead of asking PMs to reread every claim.
 - Optimize review reports for human attention, not for showing how much work the agent did.
 - Make it explicit that this is a manually triggered skill, not an automatic review or background sync system.
 

@@ -1,4 +1,4 @@
 interface:
   display_name: "PM Review Copilot 中文版"
-  short_description: "中文 PM 审查、新鲜度检查和工作复盘"
-  default_prompt: "使用 $pm-review-copilot-zh 检查项目记忆新鲜度，审查这份 PRD 的高风险说法和冲突，并只在出现高置信长期上下文变化时更新项目记忆。"
+  short_description: "中文 PM 路由、审查、新鲜度检查和工作复盘"
+  default_prompt: "使用 $pm-review-copilot-zh 先路由这个 PM 任务，必要时检查项目记忆新鲜度，对这份 PRD 做带 Claim 风险评分的标准审查，并只在出现高置信长期上下文变化时更新项目记忆。"

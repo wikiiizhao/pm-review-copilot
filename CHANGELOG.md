@@ -2,11 +2,15 @@
 
 ## Unreleased
 
+- Added scenario routing tables to the Chinese and English skills so intent maps directly to workflow, first-read files, writable files, freshness requirements, and output format.
+- Added three review modes: Fast Review, Standard Review, and Audit-Grade Review.
+- Added five-dimension claim risk scoring for evidence gaps, decision impact, memory conflicts, metric risk, and freshness risk.
+- Updated review templates in the reference docs and initialization scripts to include claim risk scores and scoring basis.
 - Added freshness checks before important PM outputs, including explicit trigger tiers and stale-source handling.
 - Added `PENDING_UPDATES.md` and `SOURCE_REGISTRY.md` to separate unconfirmed changes from durable project facts and to track online-document snapshots.
 - Added high-confidence-only evidence guidance, including evidence provenance and saved conversation excerpts under `evidence-sources/`.
 - Added `work-memory/` for daily, weekly, and monthly work reviews without polluting project memory.
-- Updated Chinese and English README documentation to explain the new memory freshness, source snapshot, evidence provenance, and work-review workflows.
+- Updated Chinese and English README documentation to explain routing, review modes, risk scoring, memory freshness, source snapshots, evidence provenance, and work-review workflows.
 
 ## 0.1.0
 

@@ -1,6 +1,6 @@
 ---
 name: pm-review-copilot-zh
-description: 面向产品经理的项目记忆、新鲜度检查、来源快照管理、记忆生命周期管理、手动更新、工作复盘和审查关卡工作流，适用于 Agent 辅助生成的 PRD、策略文档、数据洞察、长方案和标注任务。Use when the user explicitly asks in Chinese or requests Chinese output to initialize, update, compact, archive, or resume durable project memory, check whether project memory or document snapshots are stale before important PM outputs, review long Agent outputs for hallucinations or unsupported claims, compare revised PRD/strategy drafts, identify human-review hotspots, audit evidence provenance, generate daily/weekly/monthly work reviews, or audit labeling consistency. 所有面向用户的总结、审查结论、模板和脚本报告都应使用中文输出。
+description: 面向产品经理的项目记忆、场景路由、新鲜度检查、来源快照管理、记忆生命周期管理、手动更新、分层审查模式、Claim 风险评分、工作复盘和审查关卡工作流，适用于 Agent 辅助生成的 PRD、策略文档、数据洞察、长方案和标注任务。Use when the user explicitly asks in Chinese or requests Chinese output to initialize, update, compact, archive, or resume durable project memory, check whether project memory or document snapshots are stale before important PM outputs, review long Agent outputs for hallucinations or unsupported claims, compare revised PRD/strategy drafts, identify human-review hotspots, audit evidence provenance, generate daily/weekly/monthly work reviews, or audit labeling consistency. 所有面向用户的总结、审查结论、模板和脚本报告都应使用中文输出。
 ---
 
 # PM Review Copilot 中文版
@@ -27,6 +27,23 @@ description: 面向产品经理的项目记忆、新鲜度检查、来源快照�
 - 可能变化先进入待更新池；只有已确认、高置信、可追溯的信息才能提升为当前事实。
 - `EVIDENCE_LOG.md` 只记录高置信证据。低置信内容应保留在 `PENDING_UPDATES.md` 或 `HYPOTHESIS_LAB.md`。
 - 所有面向用户的输出使用中文。
+
+## 场景路由表
+
+读取记忆前先使用这张表判断工作流。“先读文件”是默认最小读取集，不是机械清单。“可写文件”是该工作流允许写入的目标范围，不代表每次都要编辑所有文件。
+
+| 用户意图 | 工作流 | 先读文件 | 可写文件 | 新鲜度要求 | 输出格式 |
+| --- | --- | --- | --- | --- | --- |
+| 初始化长期 PM 记忆 | 记忆初始化 | 如果已存在记忆目录，只读现有 `CONTEXT_MANIFEST.md` | 完整 `project-memory/`，可选 `work-memory/` | 默认跳过；导入当前来源时再检查 | 初始化摘要、已创建文件、必要偏好问题 |
+| 恢复项目或接续上下文 | 项目恢复 | `CONTEXT_MANIFEST.md`、`MEMORY_LIFECYCLE.md`、`RECOVERY_NOTES.md`、`HUMAN_BRIEF.md`、`USER_PREFERENCES.md`、`CURRENT_STATE.md`、相关待更新项和来源行 | 通常不写；仅在用户要求更新时写 `HUMAN_BRIEF.md`、`PENDING_UPDATES.md` 或 `RECOVERY_NOTES.md` | 如果后续要做重要输出，则检查 | 项目定位摘要、当前风险、下一步人工决策 |
+| 判断上下文是否过期 | 新鲜度检查 | 只读轻量新鲜度检查集合 | 默认不写；检查本身不修改记忆 | 这就是新鲜度工作流 | 🟢/🟡/🔴 新鲜度结果、原因、建议动作 |
+| 手动更新或同步项目记忆 | 手动记忆更新 | manifest、生命周期、偏好、brief、当前事实、待更新项、相关来源行和日志 | 按“写入路由”处理，并写 `MEMORY_UPDATE_LOG.md`；必要时刷新 `HUMAN_BRIEF.md` | 提升当前事实前检查相关来源新鲜度 | 更新计划、变更文件、已提升事实、未解决事项 |
+| 压缩、归档或清理项目记忆 | 生命周期管理 | manifest、生命周期、brief、当前事实、可能过时或重复的相关日志 | `MEMORY_LIFECYCLE.md`、受影响记忆文件、`MEMORY_UPDATE_LOG.md` | 只有清理会影响重要当前输出时检查 | 先给生命周期建议清单，确认后再给执行结果 |
+| 审查 PRD、策略、洞察备忘录或长计划 | PM 审查关卡 | 产物、热路径记忆、相关待更新项/来源行、相关决策/证据/假设 | 只有用户要求保存审查，或审查影响后续工作时，写 `REVIEW_LOG.md` | 按产物重要性执行一级或二级检查 | 结论、审查负荷、必须检查、Claim 审计、冲突、漂移 |
+| 审查修改版草稿 | Diff 审查 | 旧稿、新稿、热路径记忆、相关决策/证据 | 有用时写 `REVIEW_LOG.md` | 与被审查产物同级 | 新增/删除风险、指标变化、约束删除、漂移表 |
+| 审查多轮标注输出 | 标注一致性审查 | 数据集或报告、标签定义、相关指标或决策上下文 | `LABEL_AUDIT.md`；未解决标签体系问题写 `PENDING_UPDATES.md` | 通常跳过；如果标签影响重要指标或决策则检查 | 一致率、高风险分歧、标签体系问题 |
+| 生成日/周/月工作复盘 | 工作复盘 | 相关 `work-memory/`、近期记忆更新/审查日志、用户补充 | `work-memory/`，可选 `REVIEW_BACKLOG.md` | 面向干系人的周报/月报按一级检查 | 日/周/月复盘、影响、风险、下一步重点 |
+| 结束有意义的一轮工作 | 会话交接 | 当前任务上下文、`HUMAN_BRIEF.md`、本轮变更的记忆文件 | `RECOVERY_NOTES.md`；状态变化时写 `HUMAN_BRIEF.md` | 只有交接包含重要当前 claim 时检查 | 交接记录，或询问是否更新记忆 |
 
 ## 记忆目录
 
@@ -332,6 +349,18 @@ priority: low | medium | high
 
 不要把它描述为自动刷新、后台同步、定时审查或自动触发审计。使用“手动更新”“被调用时”“当用户要求时”等中性表述。
 
+## 审查模式分层
+
+除非用户明确要求速度、严格度或审计深度，否则默认使用标准审查。
+
+| 模式 | 使用场景 | 读取深度 | 输出深度 |
+| --- | --- | --- | --- |
+| 极速审查 | 用户说“快速看下”“扫一眼”“spot check”“我能不能继续写”，或只是早期草稿反馈。 | 产物加热路径记忆；只有输出分级要求时才做轻量新鲜度检查。 | 结论、审查负荷、最重要的必须检查项，以及高风险 Claim 行。保持简短。 |
+| 标准审查 | PRD、策略、数据洞察、路线图和较大改版的默认模式。 | 产物、热路径记忆、相关待更新项/来源行、相关决策/证据/假设。 | 完整 PM 审查关卡；对影响决策或证据敏感的 claim 给风险评分，包含冲突、漂移和可以忽略项。 |
+| 审计级审查 | 用户说“严格”“审计”“能不能发”“对外/干系人可用”，或产物影响指标、上线、合规、资源投入、争议决策。 | 更广的相关记忆、来源登记、证据日志、决策日志、历史审查、旧稿，以及可用的来源摘录。 | 完整审查、评分依据、证据出处、新鲜度保留意见、未解决问题，以及明确的通过/暂停建议。 |
+
+不要把一个很轻的用户请求静默升级成长审计。如果风险画像显示需要更深审查，说明原因，并使用能安全回答问题的最小模式继续。
+
 ## PM 审查关卡
 
 当 Agent 写出或修改 PRD、策略、数据洞察备忘录或长计划后，使用这个审查关卡。
@@ -343,6 +372,7 @@ priority: low | medium | high
 ```markdown
 ## 审查结论
 🟢 结论：通过 · 人工审查负荷：🟢 低
+审查模式：标准审查
 一句话总结：
 
 ### 图例
@@ -355,8 +385,8 @@ priority: low | medium | high
 | --- | --- | --- | --- | --- |
 
 ## Claim 审计
-| 类型 | 位置 | Claim | 证据状态 | 风险 | 动作 |
-| --- | --- | --- | --- | --- | --- |
+| 类型 | 位置 | Claim | 证据状态 | 风险评分 | 风险依据 | 动作 |
+| --- | --- | --- | --- | --- | --- | --- |
 
 ## 记忆冲突
 | 位置 | 草稿说法 | 记忆记录 | 来源文件 | 解决方式 |
@@ -378,6 +408,26 @@ Claim 类型：
 - `decision`：已采纳的产品或策略选择。
 - `hypothesis`：合理但未经验证的假设。
 - `recommendation`：建议采取的行动。
+
+Claim 风险评分：
+
+对每个进入审计的 claim 按五个维度评分。0 表示未发现明显风险，1 表示需要确认，2 表示问题可能实质影响产品、指标、上线或干系人决策。
+
+| 维度 | 0 | 1 | 2 |
+| --- | --- | --- | --- |
+| 证据缺失 | 有明确引用证据或用户确认 | 证据较弱、间接或不完整 | 听起来像事实，但没有证据 |
+| 决策影响 | 仅提供信息 | 可能影响局部表述或优先级 | 可能影响范围、上线、资源、路线图或干系人承诺 |
+| 记忆冲突 | 与相关记忆无冲突 | 可能与 `background` 或不完整记忆有张力 | 与 `pinned` 或 `active` 记忆冲突 |
+| 指标风险 | 无指标，或指标定义完整 | 缺少次要细节，例如分群或 caveat | 缺少分母、时间窗口、基线、归因或定义 |
+| 新鲜度风险 | 来源和记忆是当前有效的 | 来源新鲜度未知或轻微过期 | 来源已过期、受阻，或与当前输入冲突 |
+
+风险分：
+
+- `0-2`：低风险，通常可忽略或快速扫读。
+- `3-5`：中风险，需要 PM 确认。
+- `6-10`：高风险，必须进入“必须检查”。
+- 如果 `记忆冲突 = 2`，或 `决策影响 = 2` 且 `证据缺失 >= 1`，即使总分较低，也至少按中风险处理。
+- 审计级审查中，要写出每个非零维度的评分依据。极速审查中，只需给高风险或会影响决策的 claim 打分。
 
 风险信号：
 

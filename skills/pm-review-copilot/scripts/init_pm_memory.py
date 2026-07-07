@@ -326,8 +326,8 @@ Store only conversation turns that support high-confidence evidence. Do not save
 | --- | --- | --- | --- | --- |
 
 ### Claim Audit
-| Type | Location | Claim | Evidence status | Risk | Action |
-| --- | --- | --- | --- | --- | --- |
+| Type | Location | Claim | Evidence status | Risk score | Risk basis | Action |
+| --- | --- | --- | --- | --- | --- | --- |
 
 ### Memory Conflicts
 | Location | Draft says | Memory says | Source file | Resolution |
