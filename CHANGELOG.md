@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.0 - Workflow Routing & Review Scoring - 2026-07-07
+
 - Added scenario routing tables to the Chinese and English skills so intent maps directly to workflow, first-read files, writable files, freshness requirements, and output format.
 - Added three review modes: Fast Review, Standard Review, and Audit-Grade Review.
 - Added five-dimension claim risk scoring for evidence gaps, decision impact, memory conflicts, metric risk, and freshness risk.
