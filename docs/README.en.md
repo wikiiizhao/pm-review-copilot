@@ -6,10 +6,13 @@ PM Review Copilot is a set of project-memory, freshness-check, source-snapshot, 
 
 It helps PMs persist project memory locally, check whether context is stale before important outputs, manage online-document sources and local snapshots, and systematically review long agent-generated documents, multi-round revisions, and labeling outputs. The goal is to spot evidence gaps, memory conflicts, hallucination risks, and items that need human confirmation faster across multiple projects and collaboration rounds.
 
-This repository includes English and Chinese skills:
+This repository includes three independently selectable skills:
 
-- `skills/pm-review-copilot`: English skill with English outputs.
-- `skills/pm-review-copilot-zh`: Chinese skill with Chinese outputs.
+- `skills/pm-review-copilot`: full English skill with English outputs.
+- `skills/pm-review-copilot-zh`: full Chinese skill with Chinese outputs.
+- `skills/pm-review-copilot-lite`: Chinese-only Lite skill with on-demand references, sparse reports, lazy initialization, and lower token overhead.
+
+The skills do not replace one another. Install one or install several and choose per task.
 
 ## Agent Trends
 
@@ -79,7 +82,8 @@ Different agent products load skills, project instructions, knowledge bases, and
 
 Choose the skill directory you need:
 
-- Chinese workflow: `skills/pm-review-copilot-zh`
+- Full Chinese workflow: `skills/pm-review-copilot-zh`
+- Lite Chinese workflow: `skills/pm-review-copilot-lite`
 - English workflow: `skills/pm-review-copilot`
 
 Then load the corresponding `SKILL.md` as a skill or project instruction in your agent product, and keep the sibling `scripts/` and `references/` directories available so the agent can read guidance, call local scripts, and reuse templates.
@@ -91,6 +95,9 @@ If you use Codex, copy the skill directory you need into your local Codex skills
 ```bash
 # Chinese
 cp -R skills/pm-review-copilot-zh ~/.codex/skills/
+
+# Chinese Lite
+cp -R skills/pm-review-copilot-lite ~/.codex/skills/
 
 # English
 cp -R skills/pm-review-copilot ~/.codex/skills/
@@ -104,6 +111,10 @@ Use $pm-review-copilot to initialize project-memory for this project.
 
 ```text
 使用 $pm-review-copilot-zh 初始化这个项目的 PM memory。
+```
+
+```text
+使用 $pm-review-copilot-lite 以最小充分流程审查这份 PRD，只展开高风险、冲突或影响决策的内容。
 ```
 
 ## Quick Start
@@ -198,7 +209,8 @@ python3 skills/pm-review-copilot/scripts/label_consistency_audit.py labels.csv \
 .
 ├── skills/
 │   ├── pm-review-copilot/
-│   └── pm-review-copilot-zh/
+│   ├── pm-review-copilot-zh/
+│   └── pm-review-copilot-lite/
 ├── docs/
 │   ├── README.en.md
 │   ├── README.ja.md

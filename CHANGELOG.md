@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added the Chinese-only `pm-review-copilot-lite` skill as an independent low-token option alongside the existing full English and Chinese skills.
+- Added progressive workflow loading, sparse non-empty review reports, deterministic memory freshness checks, compact full-change diff output, and lazy project-memory initialization to the Lite version.
+- Updated Chinese, English, Japanese, and Korean documentation so users can choose and install the full or Lite workflow independently.
+
 ## 0.3.0 - Workflow Routing & Review Scoring - 2026-07-07
 
 - Added scenario routing tables to the Chinese and English skills so intent maps directly to workflow, first-read files, writable files, freshness requirements, and output format.
