@@ -6,10 +6,15 @@ PM Review Copilot 是一组面向产品经理、适用于智能体工作流的�
 
 它通过本地持久化项目记忆、在重要输出前检查上下文是否过期、管理在线文档与本地快照、结构化审查智能体产出的长文档、多轮改动和标注结果，帮助 PM 在多项目、多轮协作中更快发现证据缺口、记忆冲突、幻觉风险和需要人工确认的部分。
 
-本仓库同时提供英文版和中文版：
+本仓库提供三个可独立选择的版本：
 
-- `skills/pm-review-copilot`：英文技能，输出英文。
-- `skills/pm-review-copilot-zh`：中文技能，输出中文。
+| 版本 | 目录 | 语言 | 适合场景 |
+| --- | --- | --- | --- |
+| 完整英文版 | `skills/pm-review-copilot` | 英文 | 英文 PM 工作流，需要完整模板和默认标准审查 |
+| 完整中文版 | `skills/pm-review-copilot-zh` | 中文 | 中文 PM 工作流，需要完整模板、详细日志和默认标准审查 |
+| Lite 中文版 | `skills/pm-review-copilot-lite` | 仅中文 | 希望保持风险审查质量，同时减少默认读取、输出和初始化文件 |
+
+三个版本互不覆盖，可以只安装一个，也可以同时安装并按任务选择。Lite 版使用按需加载、稀疏报告、懒初始化和紧凑脚本；高风险冲突、证据隔离、记忆写入安全与新鲜度阻断规则仍然保留。
 
 ## 智能体发展趋势
 
@@ -70,6 +75,7 @@ PM Review Copilot 的目标是用工程化方式解决“人在智能体工作�
 | 手动记忆更新 | 当用户主动要求时，把新事实、证据、决策、假设和交接信息写入对应记忆文件。 |
 | 工作复盘 | 可创建独立 `work-memory/`，支持日复盘、周复盘、月复盘、影响记录、决策亮点和经验沉淀，不污染项目事实。 |
 | 用户偏好记录 | 初始化时可记录 PM 的语言、输出长度、审查风格和决策支持偏好。 |
+| Lite 中文版 | 通过轻量主路由、按需参考文件、非空章节输出、紧凑 Diff 和懒初始化降低成功任务的 Token 成本。 |
 
 ## 安装
 
@@ -79,7 +85,8 @@ PM Review Copilot 的目标是用工程化方式解决“人在智能体工作�
 
 选择需要的技能目录：
 
-- 中文工作流：`skills/pm-review-copilot-zh`
+- 中文完整工作流：`skills/pm-review-copilot-zh`
+- 中文轻量工作流：`skills/pm-review-copilot-lite`
 - 英文工作流：`skills/pm-review-copilot`
 
 然后根据你使用的智能体产品，把对应目录里的 `SKILL.md` 作为技能或项目指令加载，并保留同目录下的 `scripts/` 和 `references/`，让智能体可以读取说明、调用本地脚本和引用模板。
@@ -92,6 +99,9 @@ PM Review Copilot 的目标是用工程化方式解决“人在智能体工作�
 # 中文版
 cp -R skills/pm-review-copilot-zh ~/.codex/skills/
 
+# 中文 Lite 版
+cp -R skills/pm-review-copilot-lite ~/.codex/skills/
+
 # 英文版
 cp -R skills/pm-review-copilot ~/.codex/skills/
 ```
@@ -100,6 +110,10 @@ Codex 安装后可以这样调用：
 
 ```text
 使用 $pm-review-copilot-zh 初始化这个项目的 PM 项目记忆。
+```
+
+```text
+使用 $pm-review-copilot-lite 以最小充分流程审查这份 PRD，只展开高风险、冲突或影响决策的内容。
 ```
 
 ```text
@@ -132,6 +146,16 @@ python3 skills/pm-review-copilot-zh/scripts/init_pm_memory.py --path . --project
 
 - `project-memory/`：项目事实、决策、证据、假设、待更新项、来源登记和审查记录。
 - `work-memory/`：独立的日复盘、周复盘、月复盘和工作影响记录。
+
+Lite 版默认只创建 6 个核心文件；需要完整项目日志时增加 `--extended`，需要工作复盘目录时增加 `--with-work-memory`：
+
+```bash
+python3 skills/pm-review-copilot-lite/scripts/init_pm_memory.py \
+  --path . \
+  --project-name "我的项目" \
+  --extended \
+  --with-work-memory
+```
 
 ### 2. 审查 PRD 或策略文档
 
@@ -198,7 +222,8 @@ python3 skills/pm-review-copilot-zh/scripts/label_consistency_audit.py labels.cs
 .
 ├── skills/
 │   ├── pm-review-copilot/
-│   └── pm-review-copilot-zh/
+│   ├── pm-review-copilot-zh/
+│   └── pm-review-copilot-lite/
 ├── docs/
 │   ├── README.en.md
 │   ├── README.ja.md

@@ -6,10 +6,13 @@ PM Review Copilot は、プロダクトマネージャー向けに設計され�
 
 ローカルにプロジェクト memory を永続化し、重要な出力の前にコンテキストが古くなっていないかを確認し、オンラインドキュメントとローカルスナップショットを管理し、Agent が生成した長いドキュメント、複数回の改訂、ラベリング結果を構造的にレビューします。これにより、複数プロジェクト・複数ラウンドの協業において、根拠不足、memory との矛盾、ハルシネーションのリスク、人間が確認すべき箇所をより早く見つけられるようにします。
 
-このリポジトリには英語版と中国語版の skill が含まれています。
+このリポジトリには、独立して選べる 3 つの skill が含まれています。
 
-- `skills/pm-review-copilot`：英語版 skill。出力も英語です。
-- `skills/pm-review-copilot-zh`：中国語版 skill。出力も中国語です。
+- `skills/pm-review-copilot`：完全版の英語 skill。出力も英語です。
+- `skills/pm-review-copilot-zh`：完全版の中国語 skill。出力も中国語です。
+- `skills/pm-review-copilot-lite`：中国語のみの Lite skill。必要な reference だけを読み、疎なレポートと遅延初期化で Token 消費を抑えます。
+
+各 skill は独立しており、1 つだけでも、複数を同時にインストールしてタスクごとに選ぶこともできます。
 
 ## Agent の発展トレンド
 
@@ -76,7 +79,8 @@ Agent 製品によって、skills、プロジェクト指示、ナレッジベ�
 
 必要な skill ディレクトリを選びます。
 
-- 中国語ワークフロー：`skills/pm-review-copilot-zh`
+- 中国語の完全版：`skills/pm-review-copilot-zh`
+- 中国語の Lite 版：`skills/pm-review-copilot-lite`
 - 英語ワークフロー：`skills/pm-review-copilot`
 
 利用している Agent 製品に合わせて、対応する `SKILL.md` を skill またはプロジェクト指示として読み込ませます。同じディレクトリにある `scripts/` と `references/` も保持し、Agent が説明を読み、ローカルスクリプトを呼び出し、テンプレートを参照できるようにしてください。
@@ -88,6 +92,9 @@ Codex を使う場合は、必要な skill ディレクトリをローカルの 
 ```bash
 # 中国語版
 cp -R skills/pm-review-copilot-zh ~/.codex/skills/
+
+# 中国語 Lite 版
+cp -R skills/pm-review-copilot-lite ~/.codex/skills/
 
 # 英語版
 cp -R skills/pm-review-copilot ~/.codex/skills/
@@ -101,6 +108,10 @@ Use $pm-review-copilot to initialize project-memory for this project.
 
 ```text
 使用 $pm-review-copilot-zh 初始化这个项目的 PM memory。
+```
+
+```text
+使用 $pm-review-copilot-lite 以最小充分流程审查这份 PRD，只展开高风险、冲突或影响决策的内容。
 ```
 
 ## クイックスタート
@@ -192,7 +203,8 @@ python3 skills/pm-review-copilot/scripts/label_consistency_audit.py labels.csv \
 .
 ├── skills/
 │   ├── pm-review-copilot/
-│   └── pm-review-copilot-zh/
+│   ├── pm-review-copilot-zh/
+│   └── pm-review-copilot-lite/
 ├── docs/
 │   ├── README.en.md
 │   ├── README.ja.md

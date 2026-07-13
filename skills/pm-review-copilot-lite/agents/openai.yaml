@@ -1,0 +1,4 @@
+interface:
+  display_name: "PM Review Copilot Lite 中文版"
+  short_description: "低 Token 的中文 PM 项目记忆、新鲜度与风险审查"
+  default_prompt: "使用 $pm-review-copilot-lite 以最小充分流程处理这个中文 PM 任务，只展开高风险、冲突或影响决策的内容。"
